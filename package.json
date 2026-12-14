@@ -1,0 +1,9 @@
+{
+  "name": "island-life",
+  "version": "1.0.0",
+  "private": true,
+  "description": "小岛人生 · 原创多人海岛经营桌游",
+  "type": "module",
+  "engines": {"node": ">=22"},
+  "scripts": {"start":"node server.mjs","test":"node --test"}
+}
