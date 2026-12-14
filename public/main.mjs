@@ -1,3 +1,5 @@
+import * as L from './life-view.mjs'
+import { JOBS } from './life-rules.mjs'
 import * as V from './views.mjs'
 import { icon } from './art.mjs'
 import { sfx, setSound } from './sound.mjs'
@@ -63,7 +65,9 @@ async function copyInvite() {
 }
 function render() {
   document.body.classList.toggle('playing',!!state?.room.game)
-  app.innerHTML=!state?V.home(!muted,read('localStorage',key)):state.room.game?V.play(state,!muted):V.lobby(state,!muted)
+  const views=state?.room.settings?L:V
+  app.innerHTML=!state?V.home(!muted,read('localStorage',key)):state.room.game?views.play(state,!muted):views.lobby(state,!muted)
+  updateClock()
 }
 function offline(on) {
   $('#offline').hidden=!on
@@ -79,12 +83,59 @@ function clearState() {
   close()
   render()
 }
+let refreshed=performance.now(), pendingMotion
+function updateClock(){
+  const g=state?.room.game,t=$('#countdown')
+  if(!t||!g)return
+  const remain=Math.max(0,Math.ceil((g.duration*60000-g.elapsed-(g.phase==='end'?0:performance.now()-refreshed))/1000))
+  t.textContent=g.phase==='end'?'已结束':Math.floor(remain/60)+'分'+String(remain%60).padStart(2,'0')+'秒'
+}
+setInterval(updateClock,500)
+function updateLife(g,old,mine,op){
+  clearTimeout(pendingMotion)
+  if(g.phase==='end'){
+    if(old?.phase!=='end'||lastModal==='result')openModal('result',L.result(state))
+    if(old?.phase!=='end')sfx('end')
+    return
+  }
+  if(old&&g.age!==old.age){
+    sfx('years')
+    toast('五年过去了，现在是 '+g.age+' 岁。')
+  }
+  const motion=old&&g.rollId!==old.rollId&&!matchMedia('(prefers-reduced-motion: reduce)').matches
+  const time=motion?Math.min(950,420+g.path.length*70):0
+  if(motion){
+    sfx('roll')
+    $('.dice-cloud')?.classList.add('show')
+    g.path.forEach((step,i)=>{
+      const cell=$('[data-cell="'+step.layer+step.pos+'"]')
+      if(cell)cell.animate([{filter:'brightness(1.4)',transform:'scale(1.1)'},{filter:'brightness(1)',transform:'scale(1)'}],{duration:260,delay:160+i*(time-190)/g.path.length})
+    })
+  }
+  const mineBefore=old?.players[old.turn]?.id===state.me
+  if(!mine&&lastModal==='event')close()
+  if(mine&&!mineBefore)sfx('turn')
+  if(old&&mineBefore&&op==='act'&&old.event?.kind==='pay'&&g.event?.kind==='pay'&&mine)toast('金额不符，请用总收入减去总支出。')
+  if(mine&&g.phase==='event'&&(!dialog.open||lastModal==='event')&&
+    (!old||op==='act'||!mineBefore||JSON.stringify(g.event)!==JSON.stringify(old.event))){
+    const open=()=>{if(!dialog.open||lastModal==='event')openModal('event',L.event(g))}
+    if(time)pendingMotion=setTimeout(open,time)
+    else open()
+  }
+  if(old&&op==='act'&&old.log.at(-1)!==g.log.at(-1)&&!dialog.open&&!motion){
+    toast(g.log.at(-1),2100)
+    if(old.event?.kind==='pay')sfx('coin')
+    if(old.event?.kind==='dream')sfx('dream')
+  }
+  if(!mine&&g.offers.some(o=>o.to===state.me&&!old?.offers.some(x=>x.id===o.id)))toast('有一笔精力交易，点财务管理查看。')
+}
 function sync(next,op) {
   offline(false)
   const prev=state?.room
   if(prev&&next.room.code===prev.code&&next.me===state.me&&next.room.rev<=prev.rev)return
   const old=prev?.game, g=next.room.game
   state=next
+  refreshed=performance.now()
   const {room:r,me,token}=next
   credentials={code:r.code,token}
   if(!prev) {
@@ -101,6 +152,7 @@ function sync(next,op) {
   render()
   if(!g)return
   const mine=g.players[g.turn].id===me
+  if(g.version===2)return updateLife(g,old,mine,op)
   if(g.phase==='end'&&(old?.phase!=='end'||lastModal==='result')) {
     openModal('result',V.endView(next))
     if(old?.phase!=='end')sfx('end')
@@ -165,7 +217,8 @@ function setup(type,code='') {
   const person=type==='update'?state.room.seats.find(s=>s.id===state.me):read('localStorage',profileKey)
   draft=person?{name:person.name,avatar:person.avatar,job:person.job,dream:person.dream}:
     {name:'岛民'+Math.floor(100+Math.random()*900),avatar:type==='join'?1:0,job:0,dream:0}
-  openModal('setup',V.profileView(type,draft,code))
+  if(type==='update'&&!state.room.settings)openModal('setup',V.profileView(type,draft,code))
+  else openModal('setup',L.setup(type,draft,code))
   if(type==='join'&&!code)$('#player-form [name=code]').focus()
 }
 function pick(button) {
@@ -177,15 +230,30 @@ function pick(button) {
   dialog.scrollTop=oldTop
   dialog.querySelector('[data-group="'+group+'"][data-i="'+i+'"]').focus({preventScroll:true})
 }
+function preview(){
+  const f=$('#player-form').elements
+  draft.job=Number(f.job.value)
+  draft.dream=Number(f.dream.value)
+  $('#start-preview').innerHTML=L.preview(draft.job,draft.dream)
+  if(f.strict)$('#gate-help').textContent=f.strict.value==='1'?'在标准条件上，还要求被动收入超过 5,000 元。':'在平流层，被动收入超过支出、没有银行贷款且精力为正时可进入顺流。'
+}
+dialog.addEventListener('change',e=>{if(e.target.closest('.life-form select'))preview()})
+dialog.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&e.target.closest('.entry-choice')){
+    e.preventDefault()
+    e.target.closest('.entry-choice').querySelector('button').click()
+  }
+})
 dialog.addEventListener('submit',e=>{
   e.preventDefault()
   if(busy||e.target.id!=='player-form')return
   const data=new FormData(e.target)
+  if(data.has('job'))preview()
   draft.name=data.get('name').trim()
   if(!draft.name)return toast('先给自己起个昵称')
   if(mode==='join')send('join',{...draft,code:data.get('code')})
   else if(mode==='update')send('update',draft)
-  else send('create',{...draft,solo:mode==='solo'})
+  else send('create',{...draft,solo:mode==='solo',mode:'life',duration:Number(data.get('duration')),strict:data.get('strict')==='1'})
 })
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-do]')
@@ -208,7 +276,37 @@ document.addEventListener('click',e=>{
     case 'pick':return pick(b)
     case 'close':return close()
     case 'copy':return copyInvite()
-    case 'help':return openModal('help',V.helpView())
+    case 'help':return openModal('help',!state||r.settings?L.help():V.helpView())
+    case 'face':{
+      draft.avatar=Number(i)
+      for(const f of dialog.querySelectorAll('[data-do=face]')){
+        f.classList.toggle('picked',f===b)
+        f.setAttribute('aria-pressed',String(f===b))
+      }
+      return
+    }
+    case 'drawJob':{
+      const f=$('#player-form').elements
+      f.job.value=(Number(f.job.value)+1+Math.floor(Math.random()*(JOBS.length-1)))%JOBS.length
+      return preview()
+    }
+    case 'space':return openModal('tile',L.tile(g,Number(i)))
+    case 'bank':return openModal('bank',L.bank(state))
+    case 'decide':return openModal('event',L.event(g))
+    case 'lifePick':{
+      const key=b.dataset.key
+      const input=$('#am-'+key)
+      if(input&&!input.reportValidity())return
+      return act({type:'pick',key,amount:input?.valueAsNumber})
+    }
+    case 'money':{
+      const cmd=b.dataset.cmd
+      if(cmd==='offer')return act({type:'money',cmd,amount:$('#price').valueAsNumber,energy:$('#energy').valueAsNumber*Number($('#direction').value),to:$('#target').value})
+      const input=$('#'+cmd)
+      if(input&&!input.reportValidity())return
+      return act({type:'money',cmd,index:Number(i),amount:input?.valueAsNumber})
+    }
+    case 'reply':return act({type:'reply',id:Number(id),accept:b.dataset.yes==='1'})
     case 'bot':case 'start':case 'rematch':return send(action)
     case 'kick':
       pendingId=id
@@ -224,8 +322,8 @@ document.addEventListener('click',e=>{
     case 'event':return openModal('event',V.eventView(g))
     case 'tile':return openModal('tile',V.tileView(g,Number(i)))
     case 'logs':return openModal('logs',V.logsView(g))
-    case 'ledger':return openModal('ledger',V.ledgerView(g.players[Number(i)]))
-    case 'end':return openModal('result',V.endView(state))
+    case 'ledger':return openModal('ledger',r.settings?L.ledger(g,Number(i)):V.ledgerView(g.players[Number(i)]))
+    case 'end':return openModal('result',r.settings?L.result(state):V.endView(state))
   }
 })
 

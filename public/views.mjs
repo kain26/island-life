@@ -29,7 +29,7 @@ export function home(sound,recent) {
         ${recent?btn('resume',icon('retry',18)+' 继续上局 · '+esc(recent.code),'resume'):''}
        </div>
     </div>
-    <div class="home-info">${icon('users',19)} 2–4 人联机 <i></i> 12 个月一局</div>
+    <div class="home-info">${icon('users',19)} 2–6 人联机 <i></i> 20 岁到 60 岁</div>
     <div class="water" aria-hidden="true">${[28,64,37,59,72,38,63,52,32].map((x,i)=>`<i class="flash" style="left:${x}%;top:${i*4+56}%;animation-delay:-${i*.7}s"></i>`).join('')}</div>
   </div>`
 }
@@ -57,19 +57,20 @@ export function profileView(mode,d,code='') {
     ${mode==='solo'?'<p class="caption">和两位电脑玩家一起，在小岛上过一年。</p>':''}
     </form>`
 }
-export function lobby({room:r,me},sound) {
+export function lobby({room:r,me},sound,jobs=JOBS,dreams=DREAMS) {
+  const count=r.settings?6:4
   const host=r.host===me
   const spot = (s,i)=> s?`<div class="seat">
     <span class="face p${i}">${avatar(s.avatar,46)}</span>
-    <div class="seat-info"><strong>${esc(s.name)}${s.id===me?'（我）':''}</strong><small>${JOBS[s.job].name} · ${DREAMS[s.dream].name}</small></div>
+    <div class="seat-info"><strong>${esc(s.name)}${s.id===me?'（我）':''}</strong><small>${jobs[s.job].name} · ${dreams[s.dream].name}</small></div>
     <span class="tag">${!s.online?'离线':s.bot?'电脑':s.id===r.host?'房主':'在线'}</span>
     ${s.id===me?ib('update','修改角色','edit'):host?btn('kick',icon('close'),'square',`title="移除玩家" aria-label="移除玩家" data-id="${s.id}"`):''}
   </div>`:`<div class="seat empty">${icon('users',28)} 等待好友加入${host?btn('bot',icon('add',15)+'电脑玩家','flat'):''}</div>`
   return `<div class="lobby">${tool(sound,true)}
   <section class="paper">
-  <div class="heading">${sprite('flag',32)}<h2>${r.solo?'练习准备':'好友房间'}</h2><b>${r.seats.length} / 4 人</b></div>
+  <div class="heading">${sprite('flag',32)}<h2>${r.solo?'练习准备':'好友房间'}</h2><b>${r.seats.length} / ${count} 人</b></div>
   ${!r.solo?`<div class="invite"><div>房间号 <strong>${r.code}</strong></div>${btn('copy',icon('link',17)+'复制邀请链接','flat')}</div>`:''}
-  <div class="seats">${Array.from({length:4},(_,i)=>spot(r.seats[i],i)).join('')}</div>
+  ${r.settings?`<div class="lobby-settings">${r.settings.duration} 分钟 · ${r.settings.strict?"严格门槛":"标准门槛"} · 六十岁结算</div>`:""}<div class="seats">${Array.from({length:count},(_,i)=>spot(r.seats[i],i)).join('')}</div>
   ${host?btn('start',sprite('dice',28)+'开始游戏','big gold wide',r.seats.length<2?'disabled':''):'<p class="waiting">等待房主开始游戏…</p>'}
   <p class="caption">${r.solo?'可修改角色再来一局':host?'至少 2 人开局，可添加电脑玩家。开局后不能加入。':'点铅笔可修改自己的角色。'}</p>
   </section></div>`
@@ -97,7 +98,7 @@ export function ledgerView(p) {
   ${p.assets.length?rows(p.assets.map(a=>[a.name,'每月 +'+num(a.income)])):'<p>还没有项目，可去渔场、商街、果园或海湾投资。</p>'}</section>
   ${dreamBars(p)}`
 }
-export const logsView = g=> `${title('book','航海日志')}<ol class="logs">${g.log.toReversed().map(l=>`<li>${esc(l)}</li>`).join('')}</ol>`
+export const logsView = g=> `${title('book','航海日志')}<ol class="logs">${[...g.log].reverse().map(l=>`<li>${esc(l)}</li>`).join('')}</ol>`
 export function tileView(g,i) {
   const t=TILES[i]
   const here=g.players.filter(p=>p.pos===i)
@@ -195,3 +196,5 @@ export function play({room:r,me},sound) {
     </div>
   </div>`
 }
+
+export {esc,btn,ib,tool,title,useBar,rows}

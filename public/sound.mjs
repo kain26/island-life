@@ -107,6 +107,7 @@ export function setSound(on) {
 }
 
 const effects = {
+  years: [[74,74,74], .65, 1.15, .16, bell],
   click: [[81], 0, .13, .115, pluck],
   step: [[74,81], .066, .22, .119, pluck],
   coin: [[88,93], .085, .49, .105, bell],
