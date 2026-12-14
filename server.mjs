@@ -50,7 +50,7 @@ function profile(input, seats, life) {
   need(name && Array.from(name).length <= 12 && !/[<>&"'\p{Cc}\p{Bidi_Control}]/u.test(name),
     '请输入 1 至 12 个字的昵称，避开特殊符号')
   const { avatar, job, dream } = input
-  need([avatar, job, dream].every((x,i) => Number.isInteger(x) && x >= 0 && x < (life?[6,JOBS.length,DREAMS.length][i]:4)), '请选择头像、职业和梦想')
+  need([avatar, job, dream].every((x,i) => Number.isInteger(x) && x >= 0 && x < (life?[7,JOBS.length,DREAMS.length][i]:4)), '请选择头像、职业和梦想')
   let label = name
   for (let n = 2; seats.some(s => s.name === label); n++) {
     label = Array.from(name).slice(0, 12 - String(n).length).join('') + n
@@ -62,8 +62,9 @@ function addSeat(room, input, token, now) {
   const count=room.settings?6:4
   need(room.seats.length < count, '房间已满，最多 '+count+' 人', 409)
   if (!token) {
-    const avatar = Array.from({length:count},(_,i)=>i).find(i => !room.seats.some(s => s.avatar === i))
-    input = { name: ['小满', '阿橙', '海星', '小贝','小葵','浪花'][avatar], job: randomInt(room.settings?JOBS.length:4), dream: randomInt(room.settings?DREAMS.length:4), avatar }
+    const pool=room.settings?[6,0,1,2,3,4,5]:[0,1,2,3]
+    const avatar = pool.find(i => !room.seats.some(s => s.avatar === i))
+    input = { name: ['小满', '阿橙', '海星', '小贝','小葵','浪花','小栗'][avatar], job: randomInt(room.settings?JOBS.length:4), dream: randomInt(room.settings?DREAMS.length:4), avatar }
   }
   const seat = {
     ...profile(input, room.seats,room.settings), id: randomBytes(10).toString('hex'), bot: !token,

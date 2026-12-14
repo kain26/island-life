@@ -332,3 +332,16 @@ test('三层推演可坐六人，先领款再首发，时钟到 60 岁后冻结�
   const lobby=await api(as(host,'rematch'))
   assert.deepEqual(lobby.room.settings,{duration:105,strict:true})
 })
+
+test('小马可以由玩家选择，也能在练习局同行，头像数不限制座位数',async t=>{
+  const {api}=await setup(t)
+  const start=avatar=>api({...create,mode:'life',duration:90,strict:false,solo:true,avatar})
+  for(const avatar of [6,0]){
+    const {room}=await start(avatar)
+    const ids=room.game.players.map(p=>p.avatar)
+    assert.equal(ids[0],avatar)
+    assert.ok(ids.includes(6))
+    assert.equal(new Set(ids).size,3)
+    assert.ok(room.game.players.every(p=>p.pos===0&&p.layer==='plain'))
+  }
+})

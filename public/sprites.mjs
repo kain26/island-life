@@ -451,10 +451,11 @@ function paint(rows) {
 
 const icons = new Map(Object.entries(tiles).map(([name, rows]) => [name, paint(rows)]))
 const faces = heads.map(paint)
-// Two extra crew members, mirrored row-by-row.
+// Extra crew members, mirrored row-by-row.
 for(const half of [
   ['...........','......kkkkk','....kkBBBBB','...kBBBBBBB','..kBBBBBBBB','.kBBBBBBBBB','.kBBBwwwwBB','kBBBwwwwwwB','kBBwwwwwwww','kBBwwkkwwww','kBwwwkkwwwy','kBwwwkkwwyo','kBwwwwwwwoo','kBwwppwwwyy','kBwwppwwwww','.kBwwwwwwww','.kBBwwwwwww','..kBwwwwwww','...kkfffffw','.....kkkkkk','...........','...........'],
-  ['...........','...........','....kkkkkkk','...kyyyyyyy','..kyyyyyyyy','.kyyyyyyyyy','.kyyyyyyyyy','kyyyyyyyyyy','kyyyyyyyyyy','kyyyykkyyyy','kyyykwkyyyy','kyyykkkyyoo','kyyyyyyyooo','kyyppyyyooo','kyyppyyyyoO','kyyyyyyyyyy','.kyyyyyyyyy','..kyyyyyyyy','...kooooooo','....kkkkkkk','...........','...........']
+  ['...........','...........','....kkkkkkk','...kyyyyyyy','..kyyyyyyyy','.kyyyyyyyyy','.kyyyyyyyyy','kyyyyyyyyyy','kyyyyyyyyyy','kyyyykkyyyy','kyyykwkyyyy','kyyykkkyyoo','kyyyyyyyooo','kyyppyyyooo','kyyppyyyyoO','kyyyyyyyyyy','.kyyyyyyyyy','..kyyyyyyyy','...kooooooo','....kkkkkkk','...........','...........'],
+  ['..kk....kkk','..kak..keee','..kpakkeeea','..kpaakeeaa','..kaaaaeaai','...kaaaaaii','..kaaaaaaii','..kaaakkaai','.kaaaakwkai','.kaaaakkkai','.kaaaakkiii','.kaappkiiii','..kaaiipppp','..kaipppppp','...kippeppp','...kipppppp','....kippppi','.....kiiiii','......kkkkk','...........','...........','...........']
 ]){
   const rows=half.map(r=>r.replace(' ',''))
   faces.push(paint(rows.map(row=>row+[...row].reverse().join(''))))

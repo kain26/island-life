@@ -4,7 +4,7 @@ import {esc,btn,tool,title,useBar,rows,lobby as waiting} from './views.mjs'
 import {JOBS,DREAMS,LAYERS,MAP,SPACES,DEBTS,statement,entryChecks,titles,money,short,assetIncome,donated,W,fundName} from './life-rules.mjs'
 
 export const lobby=(room,sound)=>waiting(room,sound,JOBS,DREAMS)
-const names=['橘猫','白兔','小熊','青蛙','企鹅','小鸭']
+const names=['橘猫','白兔','小熊','青蛙','企鹅','小鸭','小马']
 const sel=(k,v)=>k===v?' selected':''
 const selection=(options,k)=>options.map((o,i)=>`<option value="${i}"${sel(k,i)}>${o.name}</option>`).join('')
 export function preview(job,dream){

@@ -2,8 +2,8 @@
 select{border:2px solid #bc9c6a;border-radius:8px;padding:8px;background:#fffef6;color:var(--ink);font:inherit;max-width:100%;min-width:0}
 .p4{--color:#bbbafa}
 .p5{--color:#ffb986}
-.life-form .faces{justify-content:space-between;margin:16px 0 18px}
-.life-form .faces button{width:14%;height:52px}
+.life-form .faces{justify-content:space-between;gap:3px;margin:16px 0 18px}
+.life-form .faces button{width:13%;height:52px}
 .selects{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin:14px 0 10px}
 .selects label{min-width:0;font-size:15px}
 .selects select{display:block;width:100%;margin-top:7px;font-size:16px}
