@@ -451,6 +451,7 @@ export function actLife(g,a,die=d6){
       if(count>=3)p.silver--
       g.dice=Array.from({length:count},()=>die())
       g.rollId++
+      g.departure={id:p.id,layer:p.layer,pos:p.pos,entry:p.entry}
       travel(g,p,g.dice.reduce((x,y)=>x+y,0))
       label=''
     }else if(k==='rest'){
@@ -606,8 +607,8 @@ export function offerReply(g,id,action){
 }
 
 export function lifeView(g,now){
-  const {decks,todo,event,anchor,...safe}=g
-  return {...safe,elapsed:elapsedAt(g,now),event:decision(g)}
+  const {decks,todo,event,anchor,motionUntil=0,...safe}=g
+  return {...safe,motionMs:g.phase==='end'?0:Math.max(0,motionUntil-now),elapsed:elapsedAt(g,now),event:decision(g)}
 }
 export function lifeBot(g){
   const p=current(g),s=statement(p)

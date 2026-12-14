@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { once } from 'node:events'
 import { setTimeout as delay } from 'node:timers/promises'
 import { makeServer, localInvite } from '../server.mjs'
+import { journeyMs } from '../public/journey.mjs'
 import { botAction } from '../game.mjs'
 
 const profile = { name: '海棠', avatar: 1, job: 2, dream: 0 }
@@ -68,6 +69,12 @@ test('静态文件与存档隔离，拒绝超长或无效请求', async t => {
   assert.match(rules.headers.get('content-type'), /javascript/)
   await rules.text()
   assert.equal((await get('/rules.mjs', { headers: { 'If-None-Match': rules.headers.get('etag') } })).status, 304)
+  for (const name of ['three.module.min.js','three.core.min.js']) {
+    const lib=await get('/engine/'+name,{method:'HEAD'})
+    assert.equal(lib.status,200)
+    assert.match(lib.headers.get('content-type'),/javascript/)
+  }
+  assert.equal((await get('/engine/package.json')).status,404)
   const a = await api(create)
   for (const path of ['/server.mjs', '/.data/' + a.room.code + '.json', '/..%2fserver.mjs', '/%zz']) {
     assert.equal((await get(path)).status, 404)
@@ -304,9 +311,16 @@ test('三层推演可坐六人，先领款再首发，时钟到 60 岁后冻结�
   assert.equal(r.game.first,r.game.turn)
   const action={type:'pick',key:'dice1'}
   const request=as(who(),'act',{rev:r.rev,action})
+  const roller=who().me
   r=(await api(request)).room
   await api(request,409)
   assert.ok(r.game.path.length>=1)
+  assert.equal(r.game.departure.id,roller)
+  assert.equal(r.game.departure.pos,0)
+  assert.equal(r.game.motionMs,journeyMs(r.game.path.length))
+  advance(r.game.motionMs-1)
+  const locked=await api(as(who(),'act',{rev:r.rev,action}),409)
+  assert.match(locked.error,/移动结束/)
   await restart()
   const restored=await api(as(host,'state'))
   assert.deepEqual(restored.room.game.path,r.game.path)

@@ -9,6 +9,7 @@ import { extname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createLife, actLife, lifeBot, lifeView, clockLife, elapsedAt, offerReply } from './life.mjs'
 import { JOBS, DREAMS, ageAt } from './public/life-rules.mjs'
+import { journeyMs } from './public/journey.mjs'
 import { createGame, act, botAction } from './game.mjs'
 
 const PUBLIC = realpathSync(fileURLToPath(new URL('./public/', import.meta.url))) + sep
@@ -95,6 +96,12 @@ function leave(room, seat) {
     room.seats = room.seats.filter(s => s !== seat)
   }
   return true
+}
+
+function playLife(g,action,now){
+  const previous=g.rollId
+  actLife(g,action)
+  if(g.rollId!==previous)g.motionUntil=now+journeyMs(g.path.length)
 }
 
 function makeRooms(dir, clock, botDelay) {
@@ -241,12 +248,13 @@ function makeRooms(dir, clock, botDelay) {
       case 'act':
         need(playing(r), '当前没有进行中的游戏', 409)
         need(input.rev === r.rev, '棋局已经更新，请重新操作', 409)
+        need(now >= (r.game.motionUntil||0), '请等待本次移动结束', 409)
         const reply=r.game.version===2&&input.action?.type==='reply'
         need(reply||current(r).id === me.id, '还没轮到你', 403)
         need(input.action && typeof input.action.type === 'string', '操作无效')
         try {
           if(reply)offerReply(r.game,me.id,input.action)
-          else if(r.game.version===2)actLife(r.game,input.action)
+          else if(r.game.version===2)playLife(r.game,input.action,now)
           else act(r.game, input.action)
         } catch (err) {
           throw new ApiError(400, err.message || '操作无效')
@@ -294,11 +302,11 @@ function makeRooms(dir, clock, botDelay) {
         if (onlinePlayer) {
           const host = r.seats.find(s => s.id === r.host)
           if (!host.online && now - host.lastSeen >= TAKEOVER) mutable().host = onlinePlayer.id
-          if (playing(r) && now - r.lastMove >= botDelay) {
+          if (playing(r) && now - Math.max(r.lastMove, r.game.motionUntil||0) >= botDelay) {
             const seat = r.seats.find(s => s.id === current(r).id)
             if (seat.bot || seat.autoplay) {
               const g = mutable().game
-              if(g.version===2)actLife(g,lifeBot(g))
+              if(g.version===2)playLife(g,lifeBot(g),now)
               else act(g, botAction(g))
               r.lastMove = now
             }
@@ -392,8 +400,14 @@ async function serve(req, res, path) {
   let file, info
   try {
     const name = path === '/' ? 'index.html' : decodeURIComponent(path)
-    file = await realpath(join(PUBLIC, name))
-    if (file.startsWith(PUBLIC) && MIME[extname(file)]) info = await stat(file)
+    // Only the two browser modules, never a general node_modules route.
+    if (name === '/engine/three.module.min.js' || name === '/engine/three.core.min.js') {
+      file = fileURLToPath(new URL('./node_modules/three/build/' + name.slice(8), import.meta.url))
+      info = await stat(file)
+    } else {
+      file = await realpath(join(PUBLIC, name))
+      if (file.startsWith(PUBLIC) && MIME[extname(file)]) info = await stat(file)
+    }
   } catch {}
   need(info?.isFile(), '找不到文件', 404)
   const tag = '"' + info.size + '-' + info.mtimeMs + '"'
