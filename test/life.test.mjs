@@ -214,3 +214,20 @@ test('2 至 6 名电脑模拟完整时间，客户端看不到未来牌序',()=>
     assert.ok(g.players.every(p=>Number.isFinite(p.cash)&&DREAMS[p.dream]))
   }
 })
+
+test('售水机按台数合并入账，转让费只收一次，稽查与房产精力按样牌计算',()=>{
+  const g=table(),p=g.players[0],seller=g.players[1]
+  p.cash=100000;p.energy=7
+  const before=seller.cash
+  event(g,'trade',{seller:1,price:1000,id:'C06'})
+  assert.throws(()=>pick(g,'buy',4))
+  pick(g,'buy',3)
+  assert.deepEqual([p.cash,p.energy,statement(p).passive,seller.cash],[9000,-2,9000,before+1000])
+  event(g,'audit')
+  assert.match(decision(g).text,/0 处差错/)
+  event(g,'card',{id:'1-1-1'})
+  p.cash=30000;p.energy=3
+  pick(g,'buy')
+  assert.equal(p.energy,1)
+  assert.equal(p.assets.at(-1).mortgage,470000)
+})

@@ -225,7 +225,7 @@ function dreamPrice(g,p,id){
 }
 function problemCount(p) {
   const s=statement(p)
-  return Number(p.debts.some(n=>n<0))+Number(s.net!==s.income-s.expense)+Number(p.assets.some(a=>!catalog[a.id]||catalog[a.id].income!==a.income))
+  return Number(p.debts.some(n=>n<0))+Number(s.net!==s.income-s.expense)+Number(p.assets.some(a=>!catalog[a.id]||catalog[a.id].income*(a.units||1)!==a.income))
 }
 const receivable=(p,c)=>!['gold','manager','insurance','advisor','trader'].includes(c.effect)||!p[c.effect]
 export function decision(g){
@@ -335,7 +335,7 @@ export function decision(g){
         add('learn','接受觉察',`费用 ${short(c.cost)} 元 · 精力 ${sign(-c.energy)}`,receivable(p,c)?spend(c.cost,c.energy):'已经拥有')
       }else if(c.effect==='stock'){
         const max=Math.floor(p.cash/(100*c.price))*100,own=remainingShares(p)
-        d.text=`每股 ${c.price} 元。持有 ${money(own)} 股，按 100 股的整数倍交易。全桌依次选择。`
+        d.text=`每股 ${c.price} 元。持有 ${money(own)} 股，按 100 股的整数倍交易。全桌依次选择。历史价格 5–30 元。`
         add('buyStock','买入','扣 1 精力',spend(100*c.price,1),range(100,max,100,'股'))
         add('sellStock','卖出','不扣精力',own?'':'没有持股',range(100,own,100,'股'))
       }else if(c.effect==='sale'){
@@ -356,6 +356,12 @@ export function decision(g){
 }
 function saleValue(c,a){return Math.round((a.cost+a.mortgage)*c.factor)-a.mortgage}
 function purchase(d,p,c,add,price=0){
+  if(c.units){
+    const max=Math.min(c.units,Math.floor((p.cash-price)/c.cost),Math.floor((p.energy+2)/c.energy))
+    d.text+=` 每台 ${money(c.cost)} 元，月被动收入 +${money(c.income)} 元，消耗 ${c.energy} 精力。限购 ${c.units} 台。`
+    add('buy','确认投资',`每台 ${short(c.cost)} 元`,max>0?'':p.cash<price+c.cost?'现金不足':'精力不足',range(1,max,1,'台'))
+    return
+  }
   d.text+=` 投入 ${money(c.cost)} 元，${c.deck==='side'?'副业':'被动'}收入每月 +${money(c.income)} 元，精力 ${sign(-c.energy)}。`
   if(c.mortgage)d.text+=` 抵押负债 ${money(c.mortgage)} 元。`
   add('buy','确认投资',`合计 ${money(price+c.cost)} 元`,p.cash<price+c.cost?'现金不足':p.energy-c.energy< -2?'精力不足':'')
@@ -390,9 +396,11 @@ function executeCard(g,p,e,k,n){
   }else if(k==='buy'){
     const price=e.price||0
     if(price)g.players[e.seller].cash+=price
-    p.cash-=c.cost+price
-    p.energy-=c.energy
-    const asset={id:c.id,kind:c.deck,cost:c.cost,income:c.income,energy:c.energy,mortgage:c.mortgage,name:c.name}
+    const units=c.units?n:1
+    p.cash-=c.cost*units+price
+    p.energy-=c.energy*units
+    const asset={id:c.id,kind:c.deck,cost:c.cost*units,income:c.income*units,energy:c.energy*units,
+      mortgage:c.mortgage*units,units,name:c.units?c.name+' × '+units:c.name}
     if(c.deck==='project')p.projects.push(asset)
     else p.assets.push(asset)
     if(c.deck==='finance')discard(g,c.id)
