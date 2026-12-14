@@ -283,3 +283,38 @@ test('四个独立身份通过 HTTP 完整玩完一局，终局同步后回大�
   assert.notEqual(replacement.me, leaving.me)
   assert.equal((await api(as(host, 'start'))).room.game.round, 1)
 })
+
+test('三层推演可坐六人，先领款再首发，时钟到 60 岁后冻结，重开保留设定',async t=>{
+  const {api,advance,restart}=await setup(t)
+  const host=await api({...create,mode:'life',duration:105,strict:true,job:11,dream:13})
+  const group=[host]
+  for(let i=1;i<6;i++)group.push(await api(joinAs(host,{avatar:i,job:i,dream:i})))
+  await api(joinAs(host),409)
+  let {room:r}=await api(as(host,'start'))
+  assert.equal(r.game.players.length,6)
+  assert.ok(!('decks' in r.game))
+  const who=()=>group[r.game.turn]
+  const pick=async(key,amount)=>{
+    r=(await api(as(who(),'act',{rev:r.rev,action:{type:'pick',key,amount}}))).room
+  }
+  for(let i=0;i<6;i++){
+    assert.equal(r.game.event.kind,'pay')
+    await pick('skip')
+  }
+  assert.equal(r.game.first,r.game.turn)
+  const action={type:'pick',key:'dice1'}
+  const request=as(who(),'act',{rev:r.rev,action})
+  r=(await api(request)).room
+  await api(request,409)
+  assert.ok(r.game.path.length>=1)
+  await restart()
+  const restored=await api(as(host,'state'))
+  assert.deepEqual(restored.room.game.path,r.game.path)
+  advance(105*60000)
+  r=(await api(as(host,'state'))).room
+  assert.equal(r.game.age,60)
+  assert.equal(r.game.phase,'end')
+  await api(as(host,'act',{rev:r.rev,action}),409)
+  const lobby=await api(as(host,'rematch'))
+  assert.deepEqual(lobby.room.settings,{duration:105,strict:true})
+})

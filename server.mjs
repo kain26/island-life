@@ -7,6 +7,8 @@ import { networkInterfaces } from 'node:os'
 import { isIPv4 } from 'node:net'
 import { extname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { createLife, actLife, lifeBot, lifeView, clockLife, elapsedAt, offerReply } from './life.mjs'
+import { JOBS, DREAMS, ageAt } from './public/life-rules.mjs'
 import { createGame, act, botAction } from './game.mjs'
 
 const PUBLIC = realpathSync(fileURLToPath(new URL('./public/', import.meta.url))) + sep
@@ -38,16 +40,16 @@ function need(ok, message, status = 400) {
 function player({ id, name, avatar, job, dream, bot }) {
   return { id, name, avatar, job, dream, bot }
 }
-function view({ code, host, solo, rev, seats, game }, id, token) {
+function view({ code, host, solo, rev, seats, game, settings }, id, token, now) {
   const visible = seats.map(seat => ({ ...player(seat), online: seat.online, autoplay: seat.autoplay }))
-  return { token, me: id, room: { code, host, solo, rev, seats: visible, game } }
+  return { token, me: id, room: { code, host, solo, rev, seats: visible, settings, game: game?.version===2 ? lifeView(game,now) : game } }
 }
-function profile(input, seats) {
+function profile(input, seats, life) {
   const name = typeof input.name === 'string' ? input.name.trim().normalize('NFC') : ''
   need(name && Array.from(name).length <= 12 && !/[<>&"'\p{Cc}\p{Bidi_Control}]/u.test(name),
     '请输入 1 至 12 个字的昵称，避开特殊符号')
   const { avatar, job, dream } = input
-  need([avatar, job, dream].every(x => Number.isInteger(x) && x >= 0 && x < 4), '请选择头像、职业和梦想')
+  need([avatar, job, dream].every((x,i) => Number.isInteger(x) && x >= 0 && x < (life?[6,JOBS.length,DREAMS.length][i]:4)), '请选择头像、职业和梦想')
   let label = name
   for (let n = 2; seats.some(s => s.name === label); n++) {
     label = Array.from(name).slice(0, 12 - String(n).length).join('') + n
@@ -56,13 +58,14 @@ function profile(input, seats) {
 }
 function addSeat(room, input, token, now) {
   need(!room.game, '本局已开始，请等待下一局', 409)
-  need(room.seats.length < 4, '房间已满，最多 4 人', 409)
+  const count=room.settings?6:4
+  need(room.seats.length < count, '房间已满，最多 '+count+' 人', 409)
   if (!token) {
-    const avatar = [0, 1, 2, 3].find(i => !room.seats.some(s => s.avatar === i))
-    input = { name: ['小满', '阿橙', '海星', '小贝'][avatar], job: randomInt(4), dream: randomInt(4), avatar }
+    const avatar = Array.from({length:count},(_,i)=>i).find(i => !room.seats.some(s => s.avatar === i))
+    input = { name: ['小满', '阿橙', '海星', '小贝','小葵','浪花'][avatar], job: randomInt(room.settings?JOBS.length:4), dream: randomInt(room.settings?DREAMS.length:4), avatar }
   }
   const seat = {
-    ...profile(input, room.seats), id: randomBytes(10).toString('hex'), bot: !token,
+    ...profile(input, room.seats,room.settings), id: randomBytes(10).toString('hex'), bot: !token,
     hash: token ? digest(token) : null, lastSeen: now, online: true, autoplay: false
   }
   room.seats.push(seat)
@@ -71,7 +74,7 @@ function addSeat(room, input, token, now) {
 function start(room, now) {
   need(!room.game, '游戏已经开始', 409)
   need(room.seats.length >= 2, '至少需要 2 位玩家，可添加电脑玩家')
-  room.game = createGame(room.seats.map(player))
+  room.game = room.settings?createLife(room.seats.map(player),room.settings,now):createGame(room.seats.map(player))
   room.lastMove = now
 }
 function playing(room) {
@@ -131,6 +134,10 @@ function makeRooms(dir, clock, botDelay) {
       }
       // Allow a fresh grace period while the browsers reconnect after a restart.
       for (const s of r.seats) if (!s.bot) Object.assign(s, { online: false, autoplay: false, lastSeen: clock() })
+      if(r.game?.version===2&&playing(r)){
+        r.game.elapsed=elapsedAt(r.game,r.saved)
+        r.game.anchor=null
+      }
       r.lastMove = clock()
       rooms.set(r.code, r)
     } catch {
@@ -145,6 +152,11 @@ function makeRooms(dir, clock, botDelay) {
       let code
       do { code = String(randomInt(100000, 1000000)) } while (rooms.has(code) || existsSync(file(code)))
       r = { format: 1, code, rev: 0, seats: [], solo: input.solo === true, game: null }
+      if(input.mode==='life'){
+        const duration=input.duration??90
+        need([90,105,120].includes(duration),'请选择有效时长')
+        r.settings={duration,strict:input.strict===true}
+      }
     } else {
       const room = findRoom(input.code, now)
       need(!room.solo, '这是单人练习房间', 409)
@@ -162,7 +174,7 @@ function makeRooms(dir, clock, botDelay) {
     }
     r.touched = now
     commit(r)
-    return view(r, me.id, token)
+    return view(r, me.id, token, now)
   }
 
   // Each request applies in a single synchronous transaction on a private copy.
@@ -175,9 +187,15 @@ function makeRooms(dir, clock, botDelay) {
     const hash = digest(token)
     const who = room.seats.findIndex(s => !s.bot && s.hash === hash)
     need(who >= 0, '你已离开房间，请重新加入', 401)
+    if(room.game?.version===2&&playing(room)&&ageAt(elapsedAt(room.game,now),room.game.duration)!==room.game.age){
+      const updated=structuredClone(room)
+      clockLife(updated.game,now)
+      commit(updated)
+      return request(input)
+    }
     if (op === 'state' && room.seats[who].online && now - room.saved < 300_000) {
       room.touched = room.seats[who].lastSeen = now
-      return view(room, room.seats[who].id, token)
+      return view(room, room.seats[who].id, token,now)
     }
 
     const r = structuredClone(room)
@@ -187,6 +205,7 @@ function makeRooms(dir, clock, botDelay) {
     // player gets a chance to see the board before a bot advances it.
     if (returning && playing(r) && !r.seats.some(s => !s.bot && s.online)) r.lastMove = now
     r.touched = me.lastSeen = now
+    if(r.game?.version===2&&playing(r)&&r.game.anchor===null)clockLife(r.game,now,true)
     me.online = true
     me.autoplay = false
     if (['bot', 'kick', 'start', 'rematch'].includes(op)) need(r.host === me.id, '仅房主可操作', 403)
@@ -194,10 +213,10 @@ function makeRooms(dir, clock, botDelay) {
       case 'state':
         if (returning) r.rev++
         save(r)
-        return view(r, me.id, token)
+        return view(r, me.id, token, now)
       case 'update':
         need(!r.game, '游戏开始后无法更改资料', 409)
-        Object.assign(me, profile(input, r.seats.filter(s => s !== me)))
+        Object.assign(me, profile(input, r.seats.filter(s => s !== me),r.settings))
         break
       case 'bot':
         addSeat(r, null, null, now)
@@ -222,10 +241,13 @@ function makeRooms(dir, clock, botDelay) {
       case 'act':
         need(playing(r), '当前没有进行中的游戏', 409)
         need(input.rev === r.rev, '棋局已经更新，请重新操作', 409)
-        need(current(r).id === me.id, '还没轮到你', 403)
+        const reply=r.game.version===2&&input.action?.type==='reply'
+        need(reply||current(r).id === me.id, '还没轮到你', 403)
         need(input.action && typeof input.action.type === 'string', '操作无效')
         try {
-          act(r.game, input.action)
+          if(reply)offerReply(r.game,me.id,input.action)
+          else if(r.game.version===2)actLife(r.game,input.action)
+          else act(r.game, input.action)
         } catch (err) {
           throw new ApiError(400, err.message || '操作无效')
         }
@@ -238,7 +260,7 @@ function makeRooms(dir, clock, botDelay) {
       default: throw new ApiError(400, '未知操作')
     }
     commit(r)
-    return view(r, me.id, token)
+    return view(r, me.id, token, now)
   }
 
   function tick() {
@@ -264,6 +286,11 @@ function makeRooms(dir, clock, botDelay) {
           }
         }
         const onlinePlayer = r.seats.find(s => !s.bot && s.online)
+        if(r.game?.version===2&&playing(r)){
+          const g=r.game
+          if(Boolean(onlinePlayer)!==(g.anchor!==null)||ageAt(elapsedAt(g,now),g.duration)!==g.age)
+            clockLife(mutable().game,now,!!onlinePlayer)
+        }
         if (onlinePlayer) {
           const host = r.seats.find(s => s.id === r.host)
           if (!host.online && now - host.lastSeen >= TAKEOVER) mutable().host = onlinePlayer.id
@@ -271,7 +298,8 @@ function makeRooms(dir, clock, botDelay) {
             const seat = r.seats.find(s => s.id === current(r).id)
             if (seat.bot || seat.autoplay) {
               const g = mutable().game
-              act(g, botAction(g))
+              if(g.version===2)actLife(g,lifeBot(g))
+              else act(g, botAction(g))
               r.lastMove = now
             }
           }
