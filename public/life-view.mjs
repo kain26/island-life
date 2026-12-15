@@ -1,4 +1,4 @@
-import {logo,die,icon} from './art.mjs'
+import {logo,icon} from './art.mjs'
 import {avatar,sprite} from './sprites.mjs'
 import {esc,btn,tool,title,useBar,rows,lobby as waiting} from './views.mjs'
 import {JOBS,DREAMS,LAYERS,MAP,SPACES,DEBTS,statement,entryChecks,titles,money,short,assetIncome,donated,W,fundName} from './life-rules.mjs'
@@ -30,15 +30,6 @@ export function setup(mode,d,code=''){
     ${mode==='solo'?'<p class="caption">与两位电脑玩家一同出发，20 岁开始，60 岁结算。</p>':''}
   </form>`
 }
-function xy(t){
-  if(t.layer==='rough')return [[5,3],[4,3],[4,4],[4,5],[5,5],[6,5],[6,6],[6,7],[5,7]][t.i]
-  const fast=t.layer==='fast',d=fast?8:6,left=fast?1:2
-  const k=(t.i+(fast?4:21))%(4*d)
-  if(k<d)return [left+k,left]
-  if(k<2*d)return [left+d,left+k-d]
-  if(k<3*d)return [left+3*d-k,left+d]
-  return [left,left+4*d-k]
-}
 function occupied(p,t){
   if(p.out)return false
   if(p.layer==='rough'&&(p.pos===-1||p.pos===9))return t.layer==='plain'&&p.entry===t.i
@@ -48,16 +39,18 @@ const tiny={marry:'婚姻',news:'行情',gate:'逆流',payday:'结算',vc:'风�
 const dreamTag=['作家','伴侣','影响力','杂志','演讲','博物馆','太空','咖啡馆','育儿','庄园','电影','晚餐','海岛','旅行']
 function board(g,self){
   const tiles=SPACES.map((t,index)=>{
-    const [x,y]=xy(t),own=t.dream===self.dream
-    const here=g.players.map((p,i)=>occupied(p,t)?`<span class="pin p${i} ${g.turn===i?'active':''}">${avatar(p.avatar,38)}</span>`:'').filter(Boolean)
+    const own=t.dream===self.dream
     const name=t.kind==='dream'?dreamTag[t.dream]:tiny[t.kind]||t.name
-    const label=LAYERS[t.layer]+' · '+t.name+(own?' · 你的梦想':'')
-    return btn('space',`<span class="cell-art ${here.length>=3?'crowd':''}">${here.join('')||sprite(t.icon,30)}</span><b>${name}</b>${own?'<i></i>':''}`,
-      'space '+t.layer+' s-'+t.kind+(own?' marked':'')+(occupied(self,t)?' self':'')+(occupied(g.players[g.turn],t)?' current':''),
-      `title="${label}" aria-label="${label}" data-cell="${t.layer}${t.i}" data-i="${index}" style="grid-column:${x};grid-row:${y}"`)
+    const label=LAYERS[t.layer]+' · '+t.name+(own?' · 你的梦想':'')+(index===0?' · 起点':'')
+    return btn('space',`${sprite(t.icon,28)}<b>${name}</b>${own?'<i></i>':''}`,
+      'space '+t.layer+(own?' marked':''),
+      `title="${label}" aria-label="${label}" data-cell="${t.layer}${t.i}" data-i="${index}"`)
   }).join('')
-  return `<section class="chart"><div class="sea-board" aria-label="三层棋盘">${tiles}
-    <div class="dice-cloud">${g.dice.map(die).join('')}</div>
+  return `<section class="chart"><div class="sea-board" aria-label="三层棋盘">
+    <canvas aria-hidden="true"></canvas>
+    <div class="isle-labels">${tiles}<span class="start-sign">起点</span></div>
+    <div class="map-tools"><button type="button" class="zoom-view" aria-pressed="false">拉近</button></div>
+    <div class="dice-cloud"></div><output class="steps" aria-live="polite" hidden></output>
     </div><div class="chart-key"><span>平流层</span><span>逆流层</span><span>顺流层</span><span>我的梦想</span></div></section>`
 }
 export function tile(g,i){

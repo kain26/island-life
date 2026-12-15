@@ -1,3 +1,4 @@
+import {mountMap,moveMap} from './voyage.mjs'
 import * as L from './life-view.mjs'
 import { JOBS } from './life-rules.mjs'
 import * as V from './views.mjs'
@@ -67,6 +68,7 @@ function render() {
   document.body.classList.toggle('playing',!!state?.room.game)
   const views=state?.room.settings?L:V
   app.innerHTML=!state?V.home(!muted,read('localStorage',key)):state.room.game?views.play(state,!muted):views.lobby(state,!muted)
+  mountMap(state)
   updateClock()
 }
 function offline(on) {
@@ -76,6 +78,7 @@ function offline(on) {
 function clearState() {
   const latest=read('localStorage',key)
   if(latest?.token===credentials?.token)save('localStorage',key,null)
+  inFlight=null
   credentials=state=null
   save('sessionStorage',activeKey,null)
   history.replaceState(null,'','/')
@@ -83,7 +86,7 @@ function clearState() {
   close()
   render()
 }
-let refreshed=performance.now(), pendingMotion
+let refreshed=performance.now(), inFlight
 function updateClock(){
   const g=state?.room.game,t=$('#countdown')
   if(!t||!g)return
@@ -92,7 +95,6 @@ function updateClock(){
 }
 setInterval(updateClock,500)
 function updateLife(g,old,mine,op){
-  clearTimeout(pendingMotion)
   if(g.phase==='end'){
     if(old?.phase!=='end'||lastModal==='result')openModal('result',L.result(state))
     if(old?.phase!=='end')sfx('end')
@@ -102,25 +104,14 @@ function updateLife(g,old,mine,op){
     sfx('years')
     toast('五年过去了，现在是 '+g.age+' 岁。')
   }
-  const motion=old&&g.rollId!==old.rollId&&!matchMedia('(prefers-reduced-motion: reduce)').matches
-  const time=motion?Math.min(950,420+g.path.length*70):0
-  if(motion){
-    sfx('roll')
-    $('.dice-cloud')?.classList.add('show')
-    g.path.forEach((step,i)=>{
-      const cell=$('[data-cell="'+step.layer+step.pos+'"]')
-      if(cell)cell.animate([{filter:'brightness(1.4)',transform:'scale(1.1)'},{filter:'brightness(1)',transform:'scale(1)'}],{duration:260,delay:160+i*(time-190)/g.path.length})
-    })
-  }
+  const motion=old&&g.rollId!==old.rollId
   const mineBefore=old?.players[old.turn]?.id===state.me
   if(!mine&&lastModal==='event')close()
   if(mine&&!mineBefore)sfx('turn')
   if(old&&mineBefore&&op==='act'&&old.event?.kind==='pay'&&g.event?.kind==='pay'&&mine)toast('金额不符，请用总收入减去总支出。')
   if(mine&&g.phase==='event'&&(!dialog.open||lastModal==='event')&&
     (!old||op==='act'||!mineBefore||JSON.stringify(g.event)!==JSON.stringify(old.event))){
-    const open=()=>{if(!dialog.open||lastModal==='event')openModal('event',L.event(g))}
-    if(time)pendingMotion=setTimeout(open,time)
-    else open()
+    openModal('event',L.event(g))
   }
   if(old&&op==='act'&&old.log.at(-1)!==g.log.at(-1)&&!dialog.open&&!motion){
     toast(g.log.at(-1),2100)
@@ -129,11 +120,26 @@ function updateLife(g,old,mine,op){
   }
   if(!mine&&g.offers.some(o=>o.to===state.me&&!old?.offers.some(x=>x.id===o.id)))toast('有一笔精力交易，点财务管理查看。')
 }
-function sync(next,op) {
+function sync(next,op,landed=false) {
   offline(false)
+  const incoming=next.room.game
+  if(inFlight){
+    if(next.room.rev<inFlight.next.room.rev)return
+    if(incoming?.rollId===inFlight.roll&&incoming.phase!=='end'){
+      if(next.room.rev>inFlight.next.room.rev){
+        inFlight.next=next
+        inFlight.started=performance.now()
+      }
+      return
+    }
+    inFlight=null
+    document.body.classList.remove('in-transit')
+  }
   const prev=state?.room
   if(prev&&next.room.code===prev.code&&next.me===state.me&&next.room.rev<=prev.rev)return
   const old=prev?.game, g=next.room.game
+  const moving=!landed&&g?.version===2&&g.departure&&g.motionMs>0&&g.rollId!==old?.rollId
+  if(moving&&old)return animate(next,op)
   state=next
   refreshed=performance.now()
   const {room:r,me,token}=next
@@ -151,6 +157,7 @@ function sync(next,op) {
   if(!prev || !!g!==!!old || ['update','kick','act'].includes(op))close()
   render()
   if(!g)return
+  if(moving)return animate(next,op)
   const mine=g.players[g.turn].id===me
   if(g.version===2)return updateLife(g,old,mine,op)
   if(g.phase==='end'&&(old?.phase!=='end'||lastModal==='result')) {
@@ -167,6 +174,26 @@ function sync(next,op) {
     toast((dream?'梦想达成 +15 分！ ':'本月结算　')+'现金 '+V.num(p.cash)+'　精力 '+p.energy+'/10')
     sfx(dream?'dream':'coin')
   }
+}
+// Keep the departure snapshot visible during the roll. Polling can replace
+// the queued result (presence, timer, etc.) without destroying the WebGL scene.
+function animate(next,op){
+  const g=next.room.game
+  const task=inFlight={roll:g.rollId,next,started:performance.now()}
+  if(lastModal==='event')close()
+  document.body.classList.add('in-transit')
+  moveMap(g,()=>{
+    if(task!==inFlight)return
+    inFlight=null
+    document.body.classList.remove('in-transit')
+    if(state===next&&task.next===next){
+      render()
+      updateLife(g,null,g.players[g.turn].id===state.me,op)
+    }else {
+      task.next.room.game.elapsed+=performance.now()-task.started
+      sync(task.next,op,true)
+    }
+  })
 }
 async function api(body) {
   const response=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},
@@ -259,6 +286,7 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('[data-do]')
   if(!b||b.disabled||busy)return
   const {do:action,i,id,extra}=b.dataset
+  if(inFlight&&!['sound','help','leave','quit','close'].includes(action))return
   const r=state?.room,g=r?.game
   const act=data=>send('act',{rev:r.rev,action:data})
   if(action!=='sound'&&action!=='roll')sfx('click')
