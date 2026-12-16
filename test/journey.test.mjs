@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {step} from '../public/life-rules.mjs'
-import {journeyMs,TOSS,HOP,square,diceProgress,HOLD} from '../public/journey.mjs'
+import {journeyMs,TOSS,HOP,square,diceProgress,HOLD,SPIN,diePose,impacts} from '../public/journey.mjs'
 import {atTime,journey,lineup,grid,nodes} from '../public/route.mjs'
 
 const player=(pos=0,layer='plain',entry)=>({id:'a',pos,layer,entry})
@@ -63,11 +63,28 @@ test('双向逆流、过起点、外环和四骰最大点数沿逐格路径播�
 test('骰面定格 1.2 秒，消失后才开始第一跳',()=>{
   const {stops}=roll(player(),4)
   assert.equal(HOLD,1200)
-  for(const ms of [560,1160,1760]){
+  for(const ms of [SPIN,SPIN+600,SPIN+HOLD]){
     assert.equal(diceProgress(ms),.82)
     assert.equal(atTime(stops,ms).lift,0)
     assert.equal(atTime(stops,ms).x,stops[0].x)
   }
   assert.equal(diceProgress(TOSS),1)
   assert.ok(atTime(stops,TOSS+HOP/2).lift>.9)
+})
+
+test('两次弹跳后滚到圆心，定格时不移动或提前跟随角色',()=>{
+  const {stops}=roll(player(),4)
+  const heights=[220,560,760].map(t=>diePose(t,0,1).lift)
+  assert.ok(heights[0]>heights[1]&&heights[1]>heights[2]&&heights[2]>0)
+  for(const t of impacts)assert.ok(Math.abs(diePose(t,0,1).lift)<1e-6)
+  assert.equal(atTime(stops,SPIN+HOLD).focus,0)
+  for(let count=1;count<=4;count++){
+    const dice=Array.from({length:count},(_,i)=>diePose(SPIN,i,count))
+    assert.ok(Math.abs(dice.reduce((total,d)=>total+d.x,0))<1e-6)
+    dice.forEach((d,i)=>{
+      assert.equal(d.y,0)
+      if(i)assert.ok(d.x-dice[i-1].x>2.5)
+      assert.deepEqual(d,diePose(SPIN+HOLD,i,count))
+    })
+  }
 })

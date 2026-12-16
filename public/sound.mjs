@@ -1,3 +1,4 @@
+import {impacts} from './journey.mjs'
 // 《港湾散步》 · D major, 92 BPM. Each bar holds bass, upper chord
 // tones and an eighth-note melody. A zero leaves room for the tail to ring.
 const score = [
@@ -121,7 +122,7 @@ export function sfx(name) {
   const at = ctx.currentTime + .01
   if (name === 'roll') {
     // Uneven intervals slow down as the die settles.
-    const hits = [0,.04,.09,.13,.2,.28,.39,.54]
+    const hits = [0,.07,.15,...impacts.map(ms=>ms/1000)]
     hits.forEach((dt, i) => {
       note([72,67,75,65,71,69,64,62][i], at + dt, .09, .18 - i * .012)
     })

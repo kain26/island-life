@@ -1,5 +1,6 @@
 import * as T from './engine/three.module.min.js'
 import {Sculpt} from './miniatures.mjs'
+import {diePose,impacts} from './journey.mjs'
 import {clamp,ease} from './route.mjs'
 
 const pips=[[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]]
@@ -47,25 +48,37 @@ export function diceTray(material){
     const mesh=i?first.clone():first
     pivot.add(mesh)
     tray.add(pivot)
-    return {pivot,mesh}
+    const shadow=new T.Mesh(new T.CircleGeometry(1,40),new T.MeshBasicMaterial({
+      color:0x05273d,transparent:true,depthWrite:false}))
+    const ripple=new T.Mesh(new T.RingGeometry(.94,1,48),new T.MeshBasicMaterial({
+      color:0xffed94,transparent:true,depthWrite:false}))
+    tray.add(shadow,ripple)
+    return {pivot,mesh,shadow,ripple}
   })
-  function draw(renderer,w,h,{dice:values,time}){
+  function draw(renderer,w,h,{dice:values,time,ms}){
     const zoom=w<500?6.6:7.9
     lens.left=-zoom;lens.right=zoom;lens.top=zoom*h/w;lens.bottom=-lens.top
     lens.updateProjectionMatrix()
     const finish=ease((time-.82)/.18)
-    const spin=(1-clamp(time/.62))**2
-    veil.material.opacity=.33*(1-finish)
-    dice.forEach(({pivot,mesh},i)=>{
-      pivot.visible=i<values.length
+    const fade=1-finish
+    veil.material.opacity=.24*fade
+    dice.forEach(({pivot,mesh,shadow,ripple},i)=>{
+      pivot.visible=shadow.visible=ripple.visible=i<values.length
       if(!pivot.visible)return
       mesh.quaternion.copy(orient[values[i]-1]).invert()
-      const sign=i%2?1:-1
-      const t=clamp(time/.47),bounce=clamp((time-.47)/.14)
-      pivot.position.set((i-(values.length-1)/2)*3.12+sign*spin*1.1,
-        1.92*4*t*(1-t)+.33*4*bounce*(1-bounce)-3*spin-.36,0)
-      pivot.rotation.set(.21+spin*9,sign*(.24+spin*7),sign*(.12+spin*4))
-      pivot.scale.setScalar((1-spin*.49)*(1-finish))
+      const {x,y,lift,rx,ry,rz}=diePose(ms,i,values.length)
+      pivot.position.set(x,y+lift*.94,lift)
+      pivot.rotation.set(rx,ry,rz,'ZXY')
+      pivot.scale.setScalar((1+lift*.065)*fade)
+      shadow.position.set(x,y-.77,-3)
+      shadow.scale.set(1.32+lift*.18,.68+lift*.08,1)
+      shadow.material.opacity=.48*fade/(1+lift*1.9)
+      const contact=impacts.findLast(t=>ms>=t)
+      const age=contact===undefined?1:clamp((ms-contact)/260)
+      const radius=1+ease(age)*1.24
+      ripple.position.set(x,y-.65,-2.9)
+      ripple.scale.set(radius,radius*.64,1)
+      ripple.material.opacity=.85*(1-age)**2
     })
     renderer.autoClear=false
     renderer.clearDepth()

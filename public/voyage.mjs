@@ -1,7 +1,7 @@
 import {avatar} from './sprites.mjs'
 import {die} from './art.mjs'
 import {sfx} from './sound.mjs'
-import {journeyMs,TOSS,diceProgress} from './journey.mjs'
+import {journeyMs,TOSS,diceProgress,SPIN,HOLD,diePose} from './journey.mjs'
 import {nodes,grid,atTime,journey,lineup,mix,clamp,ease} from './route.mjs'
 
 const reduce=matchMedia('(prefers-reduced-motion: reduce)')
@@ -108,7 +108,7 @@ function island(root,id,initial){
       const m=motion,elapsed=now-m.started
       const ms=m.skip+clamp(elapsed/m.remaining)*(m.total-m.skip)
       turn=m.who
-      if(!still&&ms<TOSS)toss={dice:m.dice,time:diceProgress(ms)}
+      if(!still&&ms<TOSS)toss={dice:m.dice,ms,time:diceProgress(ms)}
       cloud.style.opacity=toss?clamp((1-toss.time)/.18):0
       const f=atTime(m.stops,ms)
       const final=f.landed===m.stops.length-1
@@ -116,7 +116,11 @@ function island(root,id,initial){
       positions=[...m.party]
       positions[turn]=a
       if(!still){
-        focus=closeup?1:f.focus
+        focus=closeup?ease((ms-SPIN-HOLD)/300):f.focus
+        if(toss&&!model){
+          const {x,y,lift,rz}=diePose(ms,0,1)
+          cloud.style.transform=`translate(${x*6}%,${-(y+lift)*6}%) rotate(${rz*90}deg)`
+        }
         follow={x:mix(f.from.x,f.to.x,ease(f.phase)),z:mix(f.from.z,f.to.z,ease(f.phase))}
         a.yaw=Math.sin(f.yaw)*1.19*f.lift
         next=f.landed===f.index?f.to.key:''
@@ -124,7 +128,7 @@ function island(root,id,initial){
         if(f.landed&&age>=0&&age<1)impact={point:m.stops[f.landed],age,final}
       }
       if(ms<TOSS){
-        const result=ms>=560
+        const result=ms>=SPIN
         if(m.result!==result){
           status.textContent=game.players[turn].name+'　'+(result?m.dice.join(' + ')+' 点 · 前进 '+(m.stops.length-1)+' 步':'掷骰中…')
           m.result=result
