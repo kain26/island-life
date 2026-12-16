@@ -254,3 +254,11 @@ dialog.event.turn-card[open]{animation:unseal .48s cubic-bezier(.18,.78,.22,1);t
 .sea-board .space.news b{font-size:1.2cqw;letter-spacing:-.08em}
 @media(max-width:580px){.sea-board .space.news b{white-space:normal;line-height:1.04;width:4cqw;font-size:1.83cqw}.space.news svg{display:none}}
 .draw-panel .pass-draw{margin-top:6px;min-height:40px;padding:6px 15px;border:1px solid #ac8657;border-radius:12px;color:#784924;background:#fff9e6}
+.tools button.square.rules-link{width:auto;padding:0 10px;font-size:14px;font-weight:800;white-space:nowrap}
+.voice-switch{margin:8px 0 4px;border:1px solid #25746c;border-radius:12px;padding:8px 14px;color:#165852;background:#dcf8ea}
+.draw-panel .landing-tip,.landing-tip,.roll-tip{background:#e0f5eb;color:#185854;border-radius:10px;padding:8px 10px;line-height:1.45;font-size:14px;margin:8px 0}
+@media(max-width:600px){
+  .tools button.square.rules-link{font-size:12px;padding:0 5px}
+  .life-shell .life-time{left:43%}
+}
+@media(max-width:365px){.life-shell .life-time{display:none}}

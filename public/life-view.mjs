@@ -1,3 +1,4 @@
+import {spoken} from './guide.mjs'
 import {logo,icon} from './art.mjs'
 import {avatar,sprite} from './sprites.mjs'
 import {esc,btn,tool,title,useBar,rows,lobby as waiting} from './views.mjs'
@@ -83,6 +84,15 @@ const stacks={
   see:['觉察','study','#13734a'],risk:['逆流','flag','#67388c'],
   project:['金色项目','star','#98600d']
 }
+const hints={
+  payday:'抽卡后输入月现金流，放弃会错过本次领款。',
+  news:'想卖资产选行情，想体验新事件选觉察。',
+  chance:'选一类看看机会。看完可以不投资，考察费不退。',
+  see:'抽一张觉察卡，读完后点确认。',risk:'翻牌看看将遇到什么挑战。',
+  project:'先看项目，再决定是否投资。',child:'添一个孩子，消耗 2 点精力，每月增加抚养费。',
+  partner:'抽取伴侣，家庭收入和支出会一起变化。',give:'可捐总收入的 10%，换一次掷三骰的机会。',
+  grace:'选择想去的格子，结算日除外。',exit:'从出口回到平流层。'
+}
 function drawPanel(e){
   const chance=e.deck==='chance',news=e.deck==='news'
   const cards=e.choices.filter(a=>a.key!=='skip').map(a=>{
@@ -92,8 +102,9 @@ function drawPanel(e){
       `data-key="${a.key}" style="--deck:${color}" aria-label="抽取${name}卡 ${price}" ${a.disabled?'disabled':''}`)
   }).join('')
   return `<section class="draw-panel"><h3>${chance?'机会格 · 选一类抽牌':news?'行情／觉察 · 二选一':e.title+' · 待抽牌'}</h3>
+    <p class="landing-tip" role="status">${esc(hints[e.deck]||SPACES.find(t=>t.kind===e.deck)?.desc||'点击牌背查看本格事件。')}</p>
     <div class="draw-rack">${cards}</div>
-    <p>${chance?'点击牌背支付考察费，投资另计':news?'免费二选一，点击牌背抽取':'点击牌背抽取，放弃不扣费'}</p>
+    <p>${chance?'点击牌背支付考察费，投资另计':news?'免费二选一，点击牌背抽取':'点牌背抽取，放弃不扣费'}</p>
     ${btn('lifePick','放弃抽卡，下一位','flat pass-draw','data-key="skip"')}</section>`
 }
 function moves(g,p){
@@ -104,7 +115,7 @@ function moves(g,p){
   }
   if(e.kind==='reveal')return drawPanel(e)
   if(g.phase==='event')return btn('decide',sprite(e.kind==='pay'?'coin':'book',26)+esc(e.title),'big gold wide')
-  return `<div class="turn-picks">${e.choices.map(a=>btn('lifePick',(a.key.startsWith('dice')?sprite('dice',26):'')+esc(a.label),a.key==='dice1'?'big gold':'small-pick',`data-key="${a.key}" title="${esc(a.detail)}" ${a.disabled?'disabled':''}`)).join('')}</div><p class="rest-note">${esc(e.choices.find(o=>o.key==='rest').detail)}</p>`
+  return `<p class="roll-tip">点骰子前进，停下后按提示选牌。</p><div class="turn-picks">${e.choices.map(a=>btn('lifePick',(a.key.startsWith('dice')?sprite('dice',26):'')+esc(a.label),a.key==='dice1'?'big gold':'small-pick',`data-key="${a.key}" title="${esc(a.detail)}" ${a.disabled?'disabled':''}`)).join('')}</div><p class="rest-note">${esc(e.choices.find(o=>o.key==='rest').detail)}</p>`
 }
 function wallet(r,me){
   const g=r.game,i=g.players.findIndex(p=>p.id===me),p=g.players[i],s=statement(p),d=DREAMS[p.dream],fast=p.layer==='fast'
@@ -149,6 +160,7 @@ export function event(g){
   return `${title(e.kind==='pay'?'coin':e.kind==='dream'?'star':'book',esc(e.title))}
    ${e.category?`<div class="card-stripe" style="--deck:${stacks[e.deck]?.[2]||'#176287'}">${sprite(stacks[e.deck]?.[1]||'book',24)} ${e.category} ${e.review?'<b>待核对</b>':''}</div>`:''}
    <p class="story">${esc(e.text)}</p>
+   ${e.kind==='pay'?'<p class="landing-tip">在下方填入「总收入 − 总支出」的结果，再点确认领取。</p>':''}
    <div class="context"><b>${LAYERS[p.layer]}</b><span>${sprite('coin',20)} ${short(p.cash)}</span><span>${sprite('energy',20)} ${p.energy}</span></div>
    <div class="choices ${e.kind==='grace'?'grace-grid':''}">${e.choices.map(c=>{
      const label=`<b>${esc(c.label)}${c.disabled?'<em> · '+esc(c.disabled)+'</em>':''}</b>${c.detail?'<span>'+esc(c.detail)+'</span>':''}${icon('right',17)}`
@@ -215,16 +227,16 @@ export function result({room:r,me}){
     ${me===r.host?btn('rematch','再来一局','big gold wide'):'<p>等待房主开新局。</p>'}
     ${btn('quit','返回主菜单','flat wide')}`
 }
-export function help(){
+export function help(settings){
   const tips=[
-    ['dice','从 20 岁走到 60 岁','开局选职业和梦想，掷骰数座位定首发。先依次输入月现金流领款，之后轮流掷骰顺时针走。每五年响三声，60 岁统一结算。'],
-    ['coin','平流层 · 收支','经过或停在结算日时，输入总收入减总支出，三次错误或放弃会错过领款。负现金流必须支付。正好停下才能花总收入的 10% 掷一骰补精力。'],
-    ['work','机会与借贷','机会按牌背收费，投资另计。绿色格免费选行情或觉察，逆流的觉察格只抽觉察。银行以千元借还，额度为月现金流的十倍，月息 10%。点财务管理可借还或退出副业。'],
-    ['energy','精力和翅膀','精力低于 −2 出局。休息一轮恢复 2 点，前两次免费，以后付月支出。捐总收入 10% 可获银翅膀，一次掷三骰。金翅膀使移动多一骰，可叠加。'],
-    ['social','家庭与逆流','婚配后合并收支，生子扣 2 精力并增加抚养费。停进逆流入口就抽牌，从另一端返回。求职花 2 精力且跳过移动，掷到 4 以上并能交回 6 点才复职。'],
-    ['start','如何进入顺流','位于平流层，被动收入严格超过支出，精力为正，且无银行借款。严格房间还要求被动收入超过 5,000。申请后被动收入取整到千位再乘 100，立即领一次。'],
-    ['chest','顺流层 · 资产','可选一骰或两骰。经过领款格自动收钱，停下再抽项目。信托 500 万起，手续费 10%，月收益 1%。破产回平流时保留家庭、保险与信托。'],
-    ['star','三种称号','终局在顺流且无银行贷款。停在自选梦想使用自有资金和精力完成，获得梦想家。慈善累计超过 1,000 万获得慈善家，现金超过 1 亿获得创富家。可兼得。']
+    ['coin','先领钱','总收入减去总支出，填入结果领钱。例如收入 6,000、支出 3,200，就填 2800。输错三次会错过本次领款。'],
+    ['dice','轮到你就点骰子','看点数，等角色跳完。路过结算日先结算，停下再看本格提示。'],
+    ['book','点牌背，或让下一位玩','单张牌通常扣 200 元，以牌背为准。放弃不扣费，也不会获得本格奖励。'],
+    ['work','选机会，增加收入',settings?.flatFee?'本局每次考察扣 200 元。投资另付，看完不买也不退考察费。':'金融、副业考察费各 100 元，地产、企业各 500 元。投资另付，考察费不退。'],
+    ['social','绿色格免费二选一','选行情，看有没有人收购你的资产。选觉察，看看新事件。逆流层的眼睛格只抽觉察。'],
+    ['energy','照顾好精力','休息一轮恢复 2 点，前两次免费。低于 −2 点会出局。'],
+    ['start','从平流进入顺流','让被动收入超过总支出，保持精力大于 0，还清银行贷款。'+(settings?.strict?'本局还需被动收入超过 5,000 元。':'')+'轮到你时点申请进入顺流。'],
+    ['star','60 岁结算','留在顺流层并还清银行贷款。完成自己的梦想、累计慈善超过 1,000 万或现金超过 1 亿，都能获得称号。']
   ]
-  return title('book','玩法说明')+`<div class="tips">${tips.map(([img,t,s])=>`<section>${sprite(img,27)}<div><h3>${t}</h3><p>${s}</p></div></section>`).join('')}</div>`+btn('close','知道了','big gold wide')
+  return title('book','游戏规则')+btn('voice',spoken?'落格语音 · 开':'落格语音 · 关','flat voice-switch',`aria-pressed="${spoken}"`)+`<div class="tips">${tips.map(([img,t,s],i)=>`<section>${sprite(img,27)}<div><h3>${i+1}. ${t}</h3><p>${s}</p></div></section>`).join('')}</div>`+btn('close','知道了','big gold wide')
 }

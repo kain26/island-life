@@ -1,3 +1,4 @@
+import {announce,destination,silence,toggleVoice,spoken} from './guide.mjs'
 import {mountMap,moveMap} from './voyage.mjs'
 import * as L from './life-view.mjs'
 import { JOBS } from './life-rules.mjs'
@@ -76,6 +77,7 @@ function offline(on) {
   stale=on
 }
 function clearState() {
+  silence()
   const latest=read('localStorage',key)
   if(latest?.token===credentials?.token)save('localStorage',key,null)
   inFlight=null
@@ -186,6 +188,7 @@ function sync(next,op,landed=false) {
 // Keep the departure snapshot visible during the roll. Polling can replace
 // the queued result (presence, timer, etc.) without destroying the WebGL scene.
 function animate(next,op){
+  silence()
   const g=next.room.game
   const task=inFlight={roll:g.rollId,next,started:performance.now()}
   if(lastModal==='event')close()
@@ -194,6 +197,7 @@ function animate(next,op){
     if(task!==inFlight)return
     inFlight=null
     document.body.classList.remove('in-transit')
+    announce(destination(g))
     if(state===next&&task.next===next){
       render()
       updateLife(g,null,g.players[g.turn].id===state.me,op)
@@ -294,17 +298,23 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('[data-do]')
   if(!b||b.disabled||busy)return
   const {do:action,i,id,extra}=b.dataset
-  if(inFlight&&!['sound','help','leave','quit','close'].includes(action))return
+  if(inFlight&&!['sound','voice','help','leave','quit','close'].includes(action))return
   const r=state?.room,g=r?.game
   const act=data=>send('act',{rev:r.rev,action:data})
   if(action!=='sound'&&action!=='roll')sfx('click')
   switch(action) {
     case 'create':case 'join':case 'solo':case 'update':return setup(action)
+    case 'voice':
+      toggleVoice()
+      b.textContent=spoken?'落格语音 · 开':'落格语音 · 关'
+      b.setAttribute('aria-pressed',String(spoken))
+      if(spoken)announce(g?.path?.length?destination(g):'chance')
+      return
     case 'sound':{
       muted=!muted
       setSound(!muted)
       b.innerHTML=icon(muted?'mute':'sound',22)
-      b.title=muted?'开启声音':'关闭声音'
+      b.title=muted?'开启音乐和音效':'关闭音乐和音效'
       b.setAttribute('aria-label',b.title)
       return
     }
@@ -312,7 +322,7 @@ document.addEventListener('click',e=>{
     case 'pick':return pick(b)
     case 'close':return close()
     case 'copy':return copyInvite()
-    case 'help':return openModal('help',!state||r.settings?L.help():V.helpView())
+    case 'help':return openModal('help',!state||r.settings?L.help(r?.settings):V.helpView())
     case 'face':{
       draft.avatar=Number(i)
       for(const f of dialog.querySelectorAll('[data-do=face]')){

@@ -9,8 +9,8 @@ const names = ['橘猫','白兔','小熊','青蛙']
 const btn = (act,body,cls='',attr='')=>`<button type="button" data-do="${act}" class="${cls}" ${attr}>${body}</button>`
 const ib = (act,label,symbol=act,cls='')=>btn(act,icon(symbol,22),'square '+cls,`title="${label}" aria-label="${label}"`)
 const tool = (sound,inGame=false)=>`<nav class="tools" aria-label="游戏工具">
-  ${ib('sound',sound?'关闭声音':'开启声音',sound?'sound':'mute','sound')}
-  ${ib('help','玩法说明')}
+  ${ib('sound',sound?'关闭音乐和音效':'开启音乐和音效',sound?'sound':'mute','sound')}
+  ${btn('help','游戏规则','square rules-link')}
   ${inGame?ib('leave','离开房间'):''}
 </nav>`
 const title = (symbol,heading) => `<div class="heading">${sprite(symbol,32)}<h2 id="dialog-title">${heading}</h2>${ib('close','关闭')}</div>`
