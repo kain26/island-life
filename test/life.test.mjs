@@ -38,7 +38,7 @@ test('经过与停留有别。银金翅膀叠加，补充始终只有一骰',()=
   assert.equal(p.silver,0)
   pick(g,'claim',2800)
   pick(g,'recharge',undefined,6)
-  assert.equal(p.cash,15000)
+  assert.equal(p.cash,14800)
   assert.equal(p.energy,11)
 })
 test('负债阈值、还款与按千取整。账户原有债务不阻挡顺流',()=>{
@@ -248,7 +248,7 @@ test('274 张新牌，未点牌不扣款，机会收费一次，绿色格免费�
   assert.throws(()=>pick(g,'business'))
   const h=table(),id=h.decks.market[0]
   move(h,2)
-  assert.deepEqual(decision(h).choices.map(x=>x.key),['market','see'])
+  assert.deepEqual(decision(h).choices.map(x=>x.key),['market','see','skip'])
   const other=structuredClone(h),see=other.decks.see[0]
   pick(other,'see')
   assert.equal(other.event.id,see)
@@ -265,7 +265,7 @@ test('四个共用格均可选择，逆流眼睛格只抽觉察，统一考察�
     const g=table()
     g.players[0].pos=pos-1
     move(g)
-    assert.deepEqual(decision(g).choices.map(c=>c.key),['market','see'])
+    assert.deepEqual(decision(g).choices.map(c=>c.key),['market','see','skip'])
   }
   const g=table()
   Object.assign(g.players[0],{layer:'rough',entry:6,pos:-1})
@@ -280,4 +280,19 @@ test('四个共用格均可选择，逆流眼睛格只抽觉察，统一考察�
   move(h)
   pick(h,'business')
   assert.equal(h.players[0].cash,cash-200)
+})
+test('结算日放弃免费换人，抽取只扣一次 200 元',()=>{
+  const g=table(),p=g.players[0],cash=p.cash
+  move(g,4)
+  const h=structuredClone(g)
+  assert.equal(decision(g).choices[0].detail,'扣 200 元')
+  pick(g,'skip')
+  assert.equal(g.turn,1)
+  assert.equal(g.phase,'roll')
+  assert.equal(p.cash,cash)
+  assert.equal(g.todo.length,0)
+  pick(h,'reveal')
+  assert.equal(h.players[0].cash,cash-200)
+  assert.equal(h.event.kind,'pay')
+  assert.throws(()=>pick(h,'reveal'))
 })

@@ -87,13 +87,14 @@ function drawPanel(e){
   const chance=e.deck==='chance',news=e.deck==='news'
   const cards=e.choices.filter(a=>a.key!=='skip').map(a=>{
     const [name,art,color]=stacks[chance||news?a.key:e.deck]||[e.title,'chest','#235b84']
-    const price=chance?a.detail:news?'免费抽取':'点击抽取'
+    const price=news?'免费抽取':a.detail
     return btn('lifePick',`<strong>${name}</strong><span>${sprite(art,30)}</span><small>${a.disabled||price}</small>`,'deck-back',
       `data-key="${a.key}" style="--deck:${color}" aria-label="抽取${name}卡 ${price}" ${a.disabled?'disabled':''}`)
   }).join('')
   return `<section class="draw-panel"><h3>${chance?'机会格 · 选一类抽牌':news?'行情／觉察 · 二选一':e.title+' · 待抽牌'}</h3>
     <div class="draw-rack">${cards}</div>
-    ${chance?'<div class="deck-note">投资另计。'+btn('lifePick','放弃机会','flat','data-key="skip"')+'</div>':'<p>点击牌背，翻开本格卡牌</p>'}</section>`
+    <p>${chance?'点击牌背支付考察费，投资另计':news?'免费二选一，点击牌背抽取':'点击牌背抽取，放弃不扣费'}</p>
+    ${btn('lifePick','放弃抽卡，下一位','flat pass-draw','data-key="skip"')}</section>`
 }
 function moves(g,p){
   const e=g.event,q=g.players[g.turn]

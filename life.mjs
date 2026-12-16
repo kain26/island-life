@@ -258,10 +258,15 @@ export function decision(g){
       }else if(kind==='chance'){
         for(const deck of Object.keys(costs)){
           const price=drawFee(g,deck)
-          add(deck,categories[deck],price+' 元',g.decks[deck].length?cash(price):'已抽完')
+          add(deck,categories[deck],'扣 '+price+' 元',g.decks[deck].length?cash(price):'已抽完')
+          d.choices.at(-1).fee=price
         }
-        skip('放弃机会')
-      }else add('reveal','点击抽牌')
+      }else{
+        const price=kind==='exit'?0:200
+        add('reveal','点击抽牌',price?'扣 '+price+' 元':'免费',cash(price))
+        d.choices.at(-1).fee=price
+      }
+      skip('放弃抽卡，下一位')
       break
     }
     case 'roll':
@@ -496,14 +501,18 @@ export function actLife(g,a,die=d6){
   if(e.kind==='card'||e.kind==='trade')executeCard(g,p,e,k,n,die)
   else if(e.kind==='reveal'){
     const t=MAP[e.stop.layer][e.stop.pos]
-    if(t.kind==='chance'){
-      if(k!=='skip'){
-        p.cash-=drawFee(g,k)
-        label='抽取'+categories[k]+'牌'
-        g.todo.push({kind:'deck',deck:k,who:g.turn})
-      }
-    }else if(['news','project'].includes(t.kind))g.todo.push({kind:'deck',deck:t.kind==='news'?k:'project',who:g.turn})
-    else g.todo.push(e.stop)
+    if(k==='skip'){
+      // Passed squares have resolved. Discard pending effects of this landing.
+      g.todo=[]
+      g.tried=true
+    }else{
+      p.cash-=choice.fee??0
+      if(t.kind==='chance'||t.kind==='news'||t.kind==='project'){
+        const deck=t.kind==='project'?'project':k
+        label='抽取'+categories[deck]+'牌'
+        g.todo.push({kind:'deck',deck,who:g.turn})
+      }else g.todo.push(e.stop)
+    }
   }
   else if(k==='enter'){
     p.base=fastBase(p)
