@@ -451,10 +451,26 @@ function paint(rows) {
 
 const icons = new Map(Object.entries(tiles).map(([name, rows]) => [name, paint(rows)]))
 const faces = heads.map(paint)
-// Extra crew members, mirrored row-by-row.
+// Island otters share a cream muzzle and wear different island plants.
+for(const flower of [false,true]){
+  const half=['...........','...........','...........','.......kkkk','.....kkdddd',
+    '..kkkdddddd','.kdddkddddd','.kdppdddddd','.kdppdddddd','..kdddddddd',
+    '.kddddkkddd','.kdddwkkddd','.kdddkkkiik','.kddddkiikk','.kdpppiiiik',
+    '.kdddpiiiii','..kddiiiiip','...kddiiiii','....kkdiiii','......kkkkk','...........','...........']
+  const rows=half.map(line=>{
+    const r=line.replaceAll('d',flower?'a':'d')
+    return r+[...r].reverse().join('')
+  })
+  const plant=flower?['..PP...','.PppP..','PPppPPP','PppyypP','.PpyypP','.PPppP.','..PPP..']:['GGG...TTT','GggG.TttT','.GggGttT.','..GGGTT..','....G....']
+  const x=flower?14:6
+  plant.forEach((line,j)=>{
+    const y=j+(flower?2:0),row=[...rows[y]]
+    ;[...line].forEach((color,i)=>{if(color!=='.')row[x+i]=color})
+    rows[y]=row.join('')
+  })
+  faces.push(paint(rows))
+}
 for(const half of [
-  ['...........','......kkkkk','....kkBBBBB','...kBBBBBBB','..kBBBBBBBB','.kBBBBBBBBB','.kBBBwwwwBB','kBBBwwwwwwB','kBBwwwwwwww','kBBwwkkwwww','kBwwwkkwwwy','kBwwwkkwwyo','kBwwwwwwwoo','kBwwppwwwyy','kBwwppwwwww','.kBwwwwwwww','.kBBwwwwwww','..kBwwwwwww','...kkfffffw','.....kkkkkk','...........','...........'],
-  ['...........','...........','....kkkkkkk','...kyyyyyyy','..kyyyyyyyy','.kyyyyyyyyy','.kyyyyyyyyy','kyyyyyyyyyy','kyyyyyyyyyy','kyyyykkyyyy','kyyykwkyyyy','kyyykkkyyoo','kyyyyyyyooo','kyyppyyyooo','kyyppyyyyoO','kyyyyyyyyyy','.kyyyyyyyyy','..kyyyyyyyy','...kooooooo','....kkkkkkk','...........','...........'],
   ['..kk....kkk','..kak..keee','..kpakkeeea','..kpaakeeaa','..kaaaaeaai','...kaaaaaii','..kaaaaaaii','..kaaakkaai','.kaaaakwkai','.kaaaakkkai','.kaaaakkiii','.kaappkiiii','..kaaiipppp','..kaipppppp','...kippeppp','...kipppppp','....kippppi','.....kiiiii','......kkkkk','...........','...........','...........']
 ]){
   const rows=half.map(r=>r.replace(' ',''))
