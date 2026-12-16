@@ -312,7 +312,7 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('[data-do]')
   if(!b||b.disabled||busy)return
   const {do:action,i,id,extra}=b.dataset
-  if(inFlight&&!['sound','voice','help','leave','quit','close'].includes(action))return
+  if(inFlight&&!['sound','voice','help','route','leave','quit','close'].includes(action))return
   const r=state?.room,g=r?.game
   const act=data=>send('act',{rev:r.rev,action:data})
   if(action!=='sound'&&action!=='roll')sfx('click')
