@@ -20,7 +20,7 @@ export function setup(mode,d,code=''){
   const button={join:'加入好友房',create:'创建好友房',solo:'开始练习',update:'保存角色'}[mode]
   return `${title(mode==='join'?'door':mode==='solo'?'bot':'flag',heading)}
   <form id="player-form" class="life-form">
-    <div class="identity"><label class="field">昵称<input name="name" maxlength="12" autocomplete="off" value="${esc(d.name)}" required></label>
+    <div class="identity"><div class="field nickname"><label for="nickname">昵称</label><input id="nickname" name="name" maxlength="12" autocomplete="off" value="${esc(d.name)}" required>${btn('drawName',icon('retry',14)+'随机','flat','aria-label="随机生成昵称"')}</div>
       ${mode==='join'?`<label class="field">房间号<input name="code" placeholder="6 位数字" value="${esc(code)}" autocomplete="off" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label>`:''}</div>
     <div class="faces">${names.map((n,i)=>btn('face',avatar(i,43),d.avatar===i?'picked':'',`data-i="${i}" title="${n}" aria-pressed="${d.avatar===i}" aria-label="${n}"`)).join('')}</div>
     <div class="selects"><label>选择职业 ${btn('drawJob',icon('retry',14)+'随机','flat')}<select name="job">${selection(JOBS,d.job)}</select></label>

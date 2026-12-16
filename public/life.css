@@ -262,3 +262,7 @@ dialog.event.turn-card[open]{animation:unseal .48s cubic-bezier(.18,.78,.22,1);t
   .life-shell .life-time{left:43%}
 }
 @media(max-width:365px){.life-shell .life-time{display:none}}
+.life-form .nickname{flex:1.6;min-width:218px}
+.nickname input{flex:1;min-width:0}
+.nickname .flat{gap:4px;color:#00799d;padding:8px 2px}
+@media(max-width:540px){.life-form .identity{flex-wrap:wrap}.life-form .identity .field{flex-basis:100%}}

@@ -251,11 +251,18 @@ async function watch(){
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()})
 window.addEventListener('online',poll)
+function randomNickname(previous=''){
+  const taken=new Set([previous.trim(),...(state?.room.seats||[]).map(s=>s.name)])
+  const names=['追浪','椰香','星星','爱笑','困困','跳跳','奶油','糯米','薄荷','泡泡','晴天','橘子'].flatMap(a=>
+    ['团子','船长','海星','小鱼','布丁','丸子','贝贝','果冻','小岛','阿宝','海獭','小熊'].map(b=>a+b))
+  const free=names.filter(n=>!taken.has(n))
+  return free[Math.floor(Math.random()*free.length)]
+}
 function setup(type,code='') {
   mode=type
   const person=type==='update'?state.room.seats.find(s=>s.id===state.me):read('localStorage',profileKey)
   draft=person?{name:person.name,avatar:person.avatar,job:person.job,dream:person.dream}:
-    {name:'岛民'+Math.floor(100+Math.random()*900),avatar:type==='join'?1:0,job:0,dream:0}
+    {name:randomNickname(),avatar:type==='join'?1:0,job:0,dream:0}
   if(type==='update'&&!state.room.settings)openModal('setup',V.profileView(type,draft,code))
   else openModal('setup',L.setup(type,draft,code))
   if(type==='join'&&!code)$('#player-form [name=code]').focus()
@@ -329,6 +336,11 @@ document.addEventListener('click',e=>{
         f.classList.toggle('picked',f===b)
         f.setAttribute('aria-pressed',String(f===b))
       }
+      return
+    }
+    case 'drawName':{
+      const input=$('#nickname')
+      input.value=draft.name=randomNickname(input.value)
       return
     }
     case 'drawJob':{
