@@ -680,9 +680,31 @@ export function offerReply(g,id,action){
   g.offers=g.offers.filter(t=>t.id!==o.id)
 }
 
+// Saved logs contain rendered sentences. Translate only system text, leaving
+// the original save, player names and messages intact.
+const legacyTerms={
+  '平流出口':'奋斗海域入口','进逆流':'遭遇风暴','逆流牌':'风暴卡','逆流卡':'风暴卡',
+  '执行逆流':'处理风暴事件','接受觉察':'获得启发','觉察牌':'启发卡',
+  '觉察自身力量，走出迷茫':'发现自己的力量，走出迷茫',
+  '内在觉察，提升自身力量':'向内探索，提升自身力量',
+  '觉察自己的言语与行为':'留意自己的言行',
+  '平流层':LAYERS.plain,'逆流层':LAYERS.rough,'顺流层':LAYERS.fast,
+  '平流':LAYERS.plain,'逆流':LAYERS.rough,'顺流':LAYERS.fast,
+  '觉察':'启发','恩典':'幸运降临','结算日':'发薪日'
+}
+const oldTerms=new RegExp(Object.keys(legacyTerms).join('|'),'g')
+function readableLog(line,players){
+  const start=line.indexOf(' · ')+3
+  const name=players.find(p=>line.startsWith(p.name+' ',start))?.name
+  const offset=name?start+name.length:0
+  const text=line.slice(offset)
+  if(text.includes(' 发起精力交易。')||text.includes(' 精力，收到 ')||text.includes(' 先行。'))return line
+  return line.slice(0,offset)+text.replace(oldTerms,word=>legacyTerms[word])
+}
+
 export function lifeView(g,now){
   const {decks,todo,event,anchor,motionUntil=0,...safe}=g
-  return {...safe,motionMs:g.phase==='end'?0:Math.max(0,motionUntil-now),elapsed:elapsedAt(g,now),event:decision(g)}
+  return {...safe,log:g.log.map(line=>readableLog(line,g.players)),motionMs:g.phase==='end'?0:Math.max(0,motionUntil-now),elapsed:elapsedAt(g,now),event:decision(g)}
 }
 export function lifeBot(g){
   const p=current(g),s=statement(p)
