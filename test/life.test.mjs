@@ -24,11 +24,11 @@ test('首发、三次核对失败、初始存款和月度领取相互独立',()=
   assert.equal(g.players[1].cash,12300)
   assert.equal(g.turn,0)
   move(g,5)
+  pick(g,'claim',2800)
   assert.equal(g.event.kind,'reveal')
   pick(g,'side')
-  pick(g,'claim',2800)
   assert.equal(g.event.kind,'card')
-  assert.equal(g.players[0].cash,12600)
+  assert.equal(g.players[0].cash,12700)
 })
 test('经过与停留有别。银金翅膀叠加，补充始终只有一骰',()=>{
   const g=table(),p=g.players[0]
@@ -61,7 +61,7 @@ test('负债阈值、还款与按千取整。账户原有债务不阻挡顺流',
 test('逆流入口抽风险，反向穿行，恩典不能选择结算日',()=>{
   const g=table(),p=g.players[0]
   g.decks.risk=['R06']
-  move(g,6);pick(g,'reveal');pick(g,'claim',2800)
+  move(g,6);pick(g,'claim',2800);pick(g,'reveal')
   assert.equal(g.event.id,'R06')
   pick(g,'ok')
   assert.equal(p.pos,-1)
@@ -234,7 +234,7 @@ test('售水机按台数合并入账，转让费只收一次，稽查与房产�
   assert.equal(p.assets.at(-1).mortgage,470000)
 })
 
-test('274 张新牌，未点牌不扣款，机会收费一次，行情只抽行情',()=>{
+test('274 张新牌，未点牌不扣款，机会收费一次，绿色格免费二选一',()=>{
   const g=table(),p=g.players[0]
   assert.equal(new Set(Object.values(g.decks).flat()).size,274)
   const first=g.decks.business[0],cash=p.cash
@@ -244,13 +244,40 @@ test('274 张新牌，未点牌不扣款，机会收费一次，行情只抽行�
   assert.throws(()=>pick(g,'market'))
   pick(g,'business')
   assert.equal(g.event.id,first)
-  assert.equal(p.cash,cash-200)
+  assert.equal(p.cash,cash-500)
   assert.throws(()=>pick(g,'business'))
   const h=table(),id=h.decks.market[0]
   move(h,2)
-  assert.equal(decision(h).deck,'market')
+  assert.deepEqual(decision(h).choices.map(x=>x.key),['market','see'])
+  const other=structuredClone(h),see=other.decks.see[0]
+  pick(other,'see')
+  assert.equal(other.event.id,see)
+  assert.equal(other.decks.market[0],id)
+  assert.equal(other.players[0].cash,cash)
+  assert.throws(()=>pick(other,'market'))
   assert.equal(h.decks.market[0],id)
-  pick(h,'reveal')
+  pick(h,'market')
   assert.equal(h.event.id,id)
   assert.equal(h.players[0].cash,cash)
+})
+test('四个共用格均可选择，逆流眼睛格只抽觉察，统一考察费仅用于机会',()=>{
+  for(const pos of [2,10,14,22]){
+    const g=table()
+    g.players[0].pos=pos-1
+    move(g)
+    assert.deepEqual(decision(g).choices.map(c=>c.key),['market','see'])
+  }
+  const g=table()
+  Object.assign(g.players[0],{layer:'rough',entry:6,pos:-1})
+  move(g)
+  assert.equal(decision(g).deck,'see')
+  assert.throws(()=>pick(g,'market'))
+  const id=g.decks.see[0]
+  pick(g,'reveal')
+  assert.equal(g.event.id,id)
+  const h=table(),cash=h.players[0].cash
+  h.flatFee=true
+  move(h)
+  pick(h,'business')
+  assert.equal(h.players[0].cash,cash-200)
 })

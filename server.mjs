@@ -163,7 +163,7 @@ function makeRooms(dir, clock, botDelay) {
       if(input.mode==='life'){
         const duration=input.duration??90
         need([90,105,120].includes(duration),'请选择有效时长')
-        r.settings={duration,strict:input.strict===true}
+        r.settings={duration,strict:input.strict===true,...(input.flatFee===true?{flatFee:true}:{})}
       }
     } else {
       const room = findRoom(input.code, now)

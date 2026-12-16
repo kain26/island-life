@@ -106,12 +106,20 @@ function updateLife(g,old,mine,op){
   }
   const motion=old&&g.rollId!==old.rollId
   const mineBefore=old?.players[old.turn]?.id===state.me
-  if(!mine&&lastModal==='event')close()
+  if((!mine||g.event.kind==='reveal')&&lastModal==='event')close()
+  if(mine&&g.event.kind==='reveal'&&old?.event?.kind!=='reveal'){
+    const panel=$('.draw-panel')
+    if(panel&&panel.getBoundingClientRect().bottom>innerHeight)panel.scrollIntoView({block:'nearest'})
+  }
   if(mine&&!mineBefore)sfx('turn')
   if(old&&mineBefore&&op==='act'&&old.event?.kind==='pay'&&g.event?.kind==='pay'&&mine)toast('金额不符，请用总收入减去总支出。')
-  if(mine&&g.phase==='event'&&(!dialog.open||lastModal==='event')&&
+  if(mine&&g.phase==='event'&&g.event.kind!=='reveal'&&(!dialog.open||lastModal==='event')&&
     (!old||op==='act'||!mineBefore||JSON.stringify(g.event)!==JSON.stringify(old.event))){
     openModal('event',L.event(g))
+    if(old?.event?.kind==='reveal'||g.event.category){
+      dialog.classList.add('turn-card')
+      sfx('step')
+    }
   }
   if(old&&op==='act'&&old.log.at(-1)!==g.log.at(-1)&&!dialog.open&&!motion){
     toast(g.log.at(-1),2100)
@@ -280,7 +288,7 @@ dialog.addEventListener('submit',e=>{
   if(!draft.name)return toast('先给自己起个昵称')
   if(mode==='join')send('join',{...draft,code:data.get('code')})
   else if(mode==='update')send('update',draft)
-  else send('create',{...draft,solo:mode==='solo',mode:'life',duration:Number(data.get('duration')),strict:data.get('strict')==='1'})
+  else send('create',{...draft,solo:mode==='solo',mode:'life',duration:Number(data.get('duration')),flatFee:data.get('fee')==='200',strict:data.get('strict')==='1'})
 })
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-do]')

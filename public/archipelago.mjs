@@ -26,7 +26,7 @@ function pier(b,n){
   }
   const fast=layer==='fast',r=fast?3.88:3.6
   const shadow=fast?0x09617d:0x86522a,edge=fast?0x1cb6bd:0xf19534
-  const top=kind==='gate'?0xd7beff:kind==='payday'||kind==='draw'?0xffd24b:
+  const top=kind==='news'?0x77e1af:kind==='gate'?0xd7beff:kind==='payday'||kind==='draw'?0xffd24b:
     ['bust','divorce','audit'].includes(kind)?0xffbfa1:kind==='dream'?0xe4fdf4:
     fast?0x9ee5f1:kind==='chance'?0xffe297:0xfff2be
   if(key==='plain0'){

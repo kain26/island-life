@@ -9,6 +9,7 @@ const signed=n=>(n>0?'+':'')+short(n)
 const integer=(v,min,max,by=1)=>Number.isSafeInteger(v)&&v>=min&&v<=max&&v%by===0
 const current=g=>g.players[g.turn]
 const location=p=>MAP[p.layer][p.pos]
+const drawFee=(g,k)=>g.flatFee?200:costs[k]
 const fee=p=>Math.round(statement(p).income/10)
 const sign=v=>v===0?'不变':signed(v)
 const shuffle=items=>{
@@ -40,7 +41,7 @@ export function createLife(seats,settings={},now=Date.now(),die=d6) {
     requireIt(JOBS[s.job]&&DREAMS[s.dream],'职业或梦想无效')
     return player(s)
   }),decks:Object.fromEntries(Object.entries(packs).map(([k,v])=>[k,shuffle(v)])),
-    strict:!!settings.strict,duration,age:20,anchor:now,elapsed:0,phase:'event',
+    flatFee:!!settings.flatFee,strict:!!settings.strict,duration,age:20,anchor:now,elapsed:0,phase:'event',
     first,firstRoll,turn:first,mover:first,round:1,log:[],dice:[],path:[],rollId:0,
     event:null,todo:[],winners:[],offers:[],counter:0,opening:true}
   log(g,`开局掷出 ${firstRoll} 点，${current(g).name} 先行。请依次领取初始月现金流。`)
@@ -125,7 +126,7 @@ function settlePosition(g,p,layer,pos,exit=false){
     p.entry=pos
     p.pos=pos===6?-1:9
     draw(g,'risk')
-  }else if(t.kind==='news')draw(g,'market')
+  }else if(t.kind==='news')g.todo.unshift({kind:'reveal',who:g.turn,stop:{layer,pos,who:g.turn}})
   else if(t.kind==='marry'&&!p.partner)draw(g,'partner')
   else if(t.kind==='see'||t.kind==='risk')draw(g,t.kind)
   else if(t.kind==='draw')draw(g,'project')
@@ -142,13 +143,14 @@ function travel(g,p,n){
     g.path.push({layer:s.layer,pos:s.pos})
     const t=location(p)
     const who=g.turn
+    const beforeLanding=g.todo.length
     if(t.kind==='payday')g.todo.push({kind:'pay',who,tries:0})
     if(t.kind==='draw')g.todo.push({kind:'receive',who})
     if(t.kind==='trust'||(t.kind==='fund'&&p.funds[p.pos]))g.todo.push({kind:t.kind,who,pos:p.pos})
     if(i===n-1){
       log(g,`${p.name} 掷出 ${g.dice.join(' + ')}，抵达${s.exit?'平流出口':t.name}。`)
       const stop={kind:'land',who,layer:p.layer,pos:p.pos,exit:!!s.exit}
-      g.todo.unshift({kind:'reveal',who,stop})
+      g.todo.splice(beforeLanding,0,{kind:'reveal',who,stop})
     }
   }
 }
@@ -248,10 +250,16 @@ export function decision(g){
     case 'reveal':{
       const t=MAP[e.stop.layer][e.stop.pos]
       const kind=e.stop.exit?'exit':t.kind
-      d.deck=({gate:'risk',marry:p.partner?'marry':'partner',news:'market',draw:'project'})[kind]||kind
+      d.deck=({gate:'risk',marry:p.partner?'marry':'partner',draw:'project'})[kind]||kind
       show(e.stop.exit?'返回平流':t.name,'点击牌背抽牌')
-      if(kind==='chance'){
-        for(const [deck,price] of Object.entries(costs))opt(deck,categories[deck],price)
+      if(kind==='news'){
+        add('market','行情','免费抽一张行情卡')
+        add('see','觉察','免费抽一张觉察卡')
+      }else if(kind==='chance'){
+        for(const deck of Object.keys(costs)){
+          const price=drawFee(g,deck)
+          add(deck,categories[deck],price+' 元',g.decks[deck].length?cash(price):'已抽完')
+        }
         skip('放弃机会')
       }else add('reveal','点击抽牌')
       break
@@ -277,7 +285,7 @@ export function decision(g){
       opt('give','捐款',fee(p));skip();break
     case 'chance':
       show('考察机会','先支付考察费再看牌。放弃购买也不退考察费。')
-      for(const [deck,n] of Object.entries(costs))opt(deck,categories[deck],n)
+      for(const [deck,n] of Object.entries(costs))opt(deck,categories[deck],drawFee(g,deck))
       skip('本次不考察');break
     case 'news':
       show('行情与觉察','任选一种，免考察费。')
@@ -490,11 +498,11 @@ export function actLife(g,a,die=d6){
     const t=MAP[e.stop.layer][e.stop.pos]
     if(t.kind==='chance'){
       if(k!=='skip'){
-        p.cash-=costs[k]
+        p.cash-=drawFee(g,k)
         label='抽取'+categories[k]+'牌'
         g.todo.push({kind:'deck',deck:k,who:g.turn})
       }
-    }else if(['news','project'].includes(t.kind))g.todo.push({kind:'deck',deck:t.kind==='news'?'market':'project',who:g.turn})
+    }else if(['news','project'].includes(t.kind))g.todo.push({kind:'deck',deck:t.kind==='news'?k:'project',who:g.turn})
     else g.todo.push(e.stop)
   }
   else if(k==='enter'){
@@ -537,7 +545,7 @@ export function actLife(g,a,die=d6){
     switch(e.kind){
       case 'payday':p.cash-=fee(p);p.energy+=die();break
       case 'give':p.cash-=fee(p);p.silver++;break
-      case 'chance':p.cash-=costs[k];draw(g,k);break
+      case 'chance':p.cash-=drawFee(g,k);draw(g,k);break
       case 'news':draw(g,k);break
       case 'child':p.energy-=2;p.children++;break
       case 'marry':p.cash-=fee(p);p.energy+=2;break
@@ -674,7 +682,7 @@ export function lifeBot(g){
   const keys=list.map(x=>x.key)
   const prefer=(...order)=>order.find(k=>keys.includes(k))
   let k
-  if(d.kind==='reveal')k=prefer('reveal','side','skip')
+  if(d.kind==='reveal')k=prefer('reveal','market','side','skip')
   else if(d.kind==='roll'){
     if(s.loan>=1000&&p.cash>=1000)return {type:'money',cmd:'repay',amount:Math.floor(Math.min(s.loan,p.cash)/1000)*1000}
     k=prefer('enter',p.energy<=1?'rest':'',p.energy>=8?'search':'',p.energy>=8?'partnerSearch':'','dice4','dice3','dice2','dice1')

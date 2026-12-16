@@ -25,7 +25,7 @@ export function setup(mode,d,code=''){
     <div class="selects"><label>选择职业 ${btn('drawJob',icon('retry',14)+'随机','flat')}<select name="job">${selection(JOBS,d.job)}</select></label>
       <label>选择梦想<select name="dream">${selection(DREAMS,d.dream)}</select></label></div>
     <div id="start-preview">${preview(d.job,d.dream)}</div>
-    ${['solo','create'].includes(mode)?`<div class="selects"><label>推演时长<select name="duration">${[90,105,120].map(n=>`<option value="${n}">${n} 分钟</option>`).join('')}</select></label><label>顺流条件<select name="strict"><option value="0">标准门槛</option><option value="1">追加 5,000 门槛</option></select></label></div><p class="hint" id="gate-help">在平流层，被动收入超过支出、没有银行贷款且精力为正时可进入顺流。</p>`:''}
+    ${['solo','create'].includes(mode)?`<div class="selects"><label>推演时长<select name="duration">${[90,105,120].map(n=>`<option value="${n}">${n} 分钟</option>`).join('')}</select></label><label>顺流条件<select name="strict"><option value="0">标准门槛</option><option value="1">追加 5,000 门槛</option></select></label><label>机会考察费<select name="fee"><option value="standard">100 / 500 元</option><option value="200">统一 200 元</option></select></label></div><p class="hint" id="gate-help">在平流层，被动收入超过支出、没有银行贷款且精力为正时可进入顺流。</p>`:''}
     <button type="submit" class="big gold wide">${button} ${icon('right')}</button>
     ${mode==='solo'?'<p class="caption">与两位电脑玩家一同出发，20 岁开始，60 岁结算。</p>':''}
   </form>`
@@ -35,7 +35,7 @@ function occupied(p,t){
   if(p.layer==='rough'&&(p.pos===-1||p.pos===9))return t.layer==='plain'&&p.entry===t.i
   return t.layer===p.layer&&t.i===p.pos
 }
-const tiny={marry:'婚姻',news:'行情',gate:'逆流',payday:'结算',vc:'风投',give:'慈善',draw:'领款'}
+const tiny={marry:'婚姻',news:'行情／觉察',gate:'逆流',payday:'结算',vc:'风投',give:'慈善',draw:'领款'}
 const dreamTag=['作家','伴侣','影响力','杂志','演讲','博物馆','太空','咖啡馆','育儿','庄园','电影','晚餐','海岛','旅行']
 function board(g,self){
   const tiles=SPACES.map((t,index)=>{
@@ -43,7 +43,7 @@ function board(g,self){
     const name=t.kind==='dream'?dreamTag[t.dream]:tiny[t.kind]||t.name
     const label=LAYERS[t.layer]+' · '+t.name+(own?' · 你的梦想':'')+(index===0?' · 起点':'')
     return btn('space',`${sprite(t.icon,28)}<b>${name}</b>${own?'<i></i>':''}`,
-      'space '+t.layer+(own?' marked':''),
+      'space '+t.kind+' '+t.layer+(own?' marked':''),
       `title="${label}" aria-label="${label}" data-cell="${t.layer}${t.i}" data-i="${index}"`)
   }).join('')
   return `<section class="chart"><div class="sea-board" aria-label="三层棋盘">
@@ -76,12 +76,32 @@ function balances(p){
   const s=statement(p)
   return `<div class="cash">${sprite('coin',28)}<div><small>现金</small><strong>${short(p.cash)}</strong></div><div><small>月现金流</small><strong class="${s.net>=0?'green':'red'}">${signed(s.net)}</strong></div></div>`
 }
+const stacks={
+  finance:['金融','coin','#1557a2'],side:['副业','work','#077969'],
+  business:['企业','invest','#ad4c14'],house:['地产','door','#8045a2'],
+  market:['行情','book','#006e91'],partner:['相亲','social','#bd3865'],
+  see:['觉察','study','#13734a'],risk:['逆流','flag','#67388c'],
+  project:['金色项目','star','#98600d']
+}
+function drawPanel(e){
+  const chance=e.deck==='chance',news=e.deck==='news'
+  const cards=e.choices.filter(a=>a.key!=='skip').map(a=>{
+    const [name,art,color]=stacks[chance||news?a.key:e.deck]||[e.title,'chest','#235b84']
+    const price=chance?a.detail:news?'免费抽取':'点击抽取'
+    return btn('lifePick',`<strong>${name}</strong><span>${sprite(art,30)}</span><small>${a.disabled||price}</small>`,'deck-back',
+      `data-key="${a.key}" style="--deck:${color}" aria-label="抽取${name}卡 ${price}" ${a.disabled?'disabled':''}`)
+  }).join('')
+  return `<section class="draw-panel"><h3>${chance?'机会格 · 选一类抽牌':news?'行情／觉察 · 二选一':e.title+' · 待抽牌'}</h3>
+    <div class="draw-rack">${cards}</div>
+    ${chance?'<div class="deck-note">投资另计。'+btn('lifePick','放弃机会','flat','data-key="skip"')+'</div>':'<p>点击牌背，翻开本格卡牌</p>'}</section>`
+}
 function moves(g,p){
   const e=g.event,q=g.players[g.turn]
   if(!e)return btn('end','查看人生结算','big gold wide')
   if(g.turn!==g.players.indexOf(p)){
     return `<div class="onturn">${avatar(q.avatar,38)}<div><b>${esc(q.name)} 的回合</b><p>${g.phase==='roll'?'准备行动':esc(e.title)}</p></div></div>`
   }
+  if(e.kind==='reveal')return drawPanel(e)
   if(g.phase==='event')return btn('decide',sprite(e.kind==='pay'?'coin':'book',26)+esc(e.title),'big gold wide')
   return `<div class="turn-picks">${e.choices.map(a=>btn('lifePick',(a.key.startsWith('dice')?sprite('dice',26):'')+esc(a.label),a.key==='dice1'?'big gold':'small-pick',`data-key="${a.key}" title="${esc(a.detail)}" ${a.disabled?'disabled':''}`)).join('')}</div><p class="rest-note">${esc(e.choices.find(o=>o.key==='rest').detail)}</p>`
 }
@@ -126,7 +146,7 @@ function amountField(c){
 export function event(g){
   const e=g.event,p=g.players[g.turn]
   return `${title(e.kind==='pay'?'coin':e.kind==='dream'?'star':'book',esc(e.title))}
-   ${e.category?`<div class="card-kind">${e.category} · ${e.sample?'示例牌':'海岛补充牌'}</div>`:''}
+   ${e.category?`<div class="card-stripe" style="--deck:${stacks[e.deck]?.[2]||'#176287'}">${sprite(stacks[e.deck]?.[1]||'book',24)} ${e.category} ${e.review?'<b>待核对</b>':''}</div>`:''}
    <p class="story">${esc(e.text)}</p>
    <div class="context"><b>${LAYERS[p.layer]}</b><span>${sprite('coin',20)} ${short(p.cash)}</span><span>${sprite('energy',20)} ${p.energy}</span></div>
    <div class="choices ${e.kind==='grace'?'grace-grid':''}">${e.choices.map(c=>{
@@ -148,7 +168,7 @@ export function ledger(g,i){
     ${cells('家庭',[['配偶',p.partner?p.partner.name+(p.partner.lost?'（失业）':''):'未婚'],['孩子',p.children+' 人 · 每人每月 '+money(j.child)]])}
     ${cells('资产和收入',[
        ...p.assets.map(a=>[a.id+' '+a.name,`投入 ${short(a.cost)} · 月入 ${short(assetIncome(p,a))}`]),
-       ...p.stocks.map(a=>['K01 持仓',`${money(a.qty)} 股 · 每股 ${a.price} 元`]),
+       ...p.stocks.map(a=>[(a.symbol||'K01')+' 持仓',`${money(a.qty)} 股 · 每股 ${a.price} 元`]),
        ...p.projects.map(a=>[a.name,`投入 ${short(a.cost)} · 月入 ${short(a.income)}`]),
        ['信托本金',p.trust],['信托每月派息',s.trustIncome],['风投待回报',p.venture],
        ...Object.entries(p.funds).map(([k,v])=>[fundName(Number(k)),v]),
@@ -198,7 +218,7 @@ export function help(){
   const tips=[
     ['dice','从 20 岁走到 60 岁','开局选职业和梦想，掷骰数座位定首发。先依次输入月现金流领款，之后轮流掷骰顺时针走。每五年响三声，60 岁统一结算。'],
     ['coin','平流层 · 收支','经过或停在结算日时，输入总收入减总支出，三次错误或放弃会错过领款。负现金流必须支付。正好停下才能花总收入的 10% 掷一骰补精力。'],
-    ['work','机会与借贷','金融和副业考察费 100 元，企业和地产 500 元。行情或觉察免费。银行以千元借还，额度为月现金流的十倍，月息 10%。点财务管理可借还或退出副业。'],
+    ['work','机会与借贷','机会按牌背收费，投资另计。绿色格免费选行情或觉察，逆流的觉察格只抽觉察。银行以千元借还，额度为月现金流的十倍，月息 10%。点财务管理可借还或退出副业。'],
     ['energy','精力和翅膀','精力低于 −2 出局。休息一轮恢复 2 点，前两次免费，以后付月支出。捐总收入 10% 可获银翅膀，一次掷三骰。金翅膀使移动多一骰，可叠加。'],
     ['social','家庭与逆流','婚配后合并收支，生子扣 2 精力并增加抚养费。停进逆流入口就抽牌，从另一端返回。求职花 2 精力且跳过移动，掷到 4 以上并能交回 6 点才复职。'],
     ['start','如何进入顺流','位于平流层，被动收入严格超过支出，精力为正，且无银行借款。严格房间还要求被动收入超过 5,000。申请后被动收入取整到千位再乘 100，立即领一次。'],
