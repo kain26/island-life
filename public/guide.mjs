@@ -1,14 +1,14 @@
 import {MAP} from './life-rules.mjs'
 export const lines={
   "chance": "恭喜你，新机会来啦！",
-  "news": "行情，还是觉察？选一张吧！",
+  "news": "行情，还是启发？选一张吧！",
   "payday": "发薪日到啦！请结算本月现金流。",
-  "gate": "逆流来啦，稳住哦！",
+  "gate": "前方有风暴，稳住哦！",
   "marry": "甜蜜时刻到啦！",
   "child": "恭喜，家里添新成员啦！",
   "give": "传递爱心，收获小翅膀！",
-  "see": "静下心来，抽一张觉察卡吧。",
-  "risk": "小心浪花，看看逆流卡吧。",
+  "see": "静下心来，抽一张启发卡吧。",
+  "risk": "小心浪花，翻开风暴卡吧！",
   "lose": "休息一下，准备重新出发！",
   "grace": "好运来啦，想去哪一格呢？",
   "split": "给你一个拥抱，继续加油！",
@@ -22,7 +22,7 @@ export const lines={
   "bust": "别灰心，咱们重新出发。",
   "divorce": "抱抱你，照顾好自己。",
   "dream": "抵达梦想岛，离梦想又近一步啦！",
-  "exit": "欢迎回到平流层！"
+  "exit": "欢迎回到奋斗海域！"
 }
 export function destination(g){
   const {layer,pos}=g.path.at(-1)

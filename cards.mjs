@@ -79,4 +79,4 @@ export const catalog=Object.fromEntries(Object.entries(legacy).flatMap(([deck,li
 export const packs=Object.fromEntries(Object.keys(legacy).map(k=>[k,edition.filter(c=>c.deck===k)]))
 for(const card of edition)catalog[card.id]=card
 export const costs={finance:100,side:100,business:500,house:500}
-export const categories={finance:'金融',side:'副业',business:'企业',house:'地产',market:'行情',risk:'逆流',see:'觉察',project:'项目',partner:'相亲'}
+export const categories={finance:'金融',side:'副业',business:'企业',house:'地产',market:'行情',risk:'风暴',see:'启发',project:'项目',partner:'相亲'}

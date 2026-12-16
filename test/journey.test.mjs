@@ -12,7 +12,7 @@ function roll(departure,n){
   return journey({departure,path,players:[{...player(),id:'b'},{...current,id:'a'}],turn:0})
 }
 
-test('三层 65 个独立落脚点，六人同格可分别站立',()=>{
+test('三海域 65 个独立落脚点，六人同格可分别站立',()=>{
   assert.equal(Object.keys(grid).length,65)
   assert.ok(grid.fast0.radius-grid.plain0.radius>15)
   for(const {layer,i} of nodes){
@@ -41,7 +41,7 @@ test('五点从同一起点跳五次，每步有腾空和完整着地，途中�
   assert.equal(end.focus,0)
 })
 
-test('双向逆流、过起点、外环和四骰最大点数沿逐格路径播放',()=>{
+test('双向风暴海域、过起点、外环和四骰最大点数沿逐格路径播放',()=>{
   for(const [start,expected] of [
     [player(-1,'rough',6),['plain6','rough0','rough1']],
     [player(9,'rough',18),['plain18','rough8','rough7']],

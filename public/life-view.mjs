@@ -26,7 +26,7 @@ export function setup(mode,d,code=''){
     <div class="selects"><label>选择职业 ${btn('drawJob',icon('retry',14)+'随机','flat')}<select name="job">${selection(JOBS,d.job)}</select></label>
       <label>选择梦想<select name="dream">${selection(DREAMS,d.dream)}</select></label></div>
     <div id="start-preview">${preview(d.job,d.dream)}</div>
-    ${['solo','create'].includes(mode)?`<div class="selects"><label>推演时长<select name="duration">${[90,105,120].map(n=>`<option value="${n}">${n} 分钟</option>`).join('')}</select></label><label>顺流条件<select name="strict"><option value="0">标准门槛</option><option value="1">追加 5,000 门槛</option></select></label><label>机会考察费<select name="fee"><option value="standard">100 / 500 元</option><option value="200">统一 200 元</option></select></label></div><p class="hint" id="gate-help">在平流层，被动收入超过支出、没有银行贷款且精力为正时可进入顺流。</p>`:''}
+    ${['solo','create'].includes(mode)?`<div class="selects"><label>推演时长<select name="duration">${[90,105,120].map(n=>`<option value="${n}">${n} 分钟</option>`).join('')}</select></label><label>自由海域条件<select name="strict"><option value="0">标准门槛</option><option value="1">追加 5,000 门槛</option></select></label><label>机会考察费<select name="fee"><option value="standard">100 / 500 元</option><option value="200">统一 200 元</option></select></label></div><p class="hint" id="gate-help">在奋斗海域，被动收入超过支出、没有银行贷款且精力为正时可进入自由海域。</p>`:''}
     <button type="submit" class="big gold wide">${button} ${icon('right')}</button>
     ${mode==='solo'?'<p class="caption">与两位电脑玩家一同出发，20 岁开始，60 岁结算。</p>':''}
   </form>`
@@ -36,7 +36,7 @@ function occupied(p,t){
   if(p.layer==='rough'&&(p.pos===-1||p.pos===9))return t.layer==='plain'&&p.entry===t.i
   return t.layer===p.layer&&t.i===p.pos
 }
-const tiny={marry:'婚姻',news:'行情／觉察',gate:'逆流',payday:'结算',vc:'风投',give:'慈善',draw:'领款'}
+const tiny={marry:'婚姻',news:'行情／启发',vc:'风投',give:'慈善',draw:'领款'}
 const dreamTag=['作家','伴侣','影响力','杂志','演讲','博物馆','太空','咖啡馆','育儿','庄园','电影','晚餐','海岛','旅行']
 function board(g,self){
   const tiles=SPACES.map((t,index)=>{
@@ -47,12 +47,12 @@ function board(g,self){
       'space '+t.kind+' '+t.layer+(own?' marked':''),
       `title="${label}" aria-label="${label}" data-cell="${t.layer}${t.i}" data-i="${index}"`)
   }).join('')
-  return `<section class="chart"><div class="sea-board" aria-label="三层棋盘">
+  return `<section class="chart"><div class="sea-board" aria-label="三大海域">
     <canvas aria-hidden="true"></canvas>
     <div class="isle-labels">${tiles}<span class="start-sign">起点</span></div>
     <div class="map-tools"><button type="button" class="zoom-view" aria-pressed="false">拉近</button></div>
     <div class="dice-cloud"></div><output class="steps" aria-live="polite" hidden></output>
-    </div><div class="chart-key"><span>平流层</span><span>逆流层</span><span>顺流层</span><span>我的梦想</span></div></section>`
+    </div><div class="chart-key"><span>${LAYERS.plain}</span><span>${LAYERS.rough}</span><span>${LAYERS.fast}</span><span>我的梦想</span></div></section>`
 }
 export function tile(g,i){
   const t=SPACES[i],here=g.players.filter(p=>occupied(p,t))
@@ -67,7 +67,7 @@ function list(r,me){
     <div class="crew-list">${g.players.map((p,i)=>{
       const s=r.seats[i],turn=g.turn===i&&g.phase!=='end'
       const mark=p.out?'出局':s.autoplay?'代管':!s.online?'离线':s.bot?'电脑':p.id===me?'我':''
-      return btn('ledger',`${face(p,i)}<div class="who"><strong>${esc(p.name)}</strong><small>${JOBS[p.job].name} · ${LAYERS[p.layer].slice(0,2)}</small></div><em>${mark}</em>`,'crew-seat '+(turn?'chosen':''),`data-i="${i}"`)
+      return btn('ledger',`${face(p,i)}<div class="who"><strong>${esc(p.name)}</strong><small>${JOBS[p.job].name} · ${LAYERS[p.layer]}</small></div><em>${mark}</em>`,'crew-seat '+(turn?'chosen':''),`data-i="${i}"`)
     }).join('')}</div>
     <div class="trail"><div>${btn('logs',sprite('book',22)+'航海日志 '+icon('right',16),'flat')}</div>${g.log.slice(-3).reverse().map(s=>`<p>${esc(s)}</p>`).join('')}</div>
   </section>`
@@ -81,17 +81,17 @@ const stacks={
   finance:['金融','coin','#1557a2'],side:['副业','work','#077969'],
   business:['企业','invest','#ad4c14'],house:['地产','door','#8045a2'],
   market:['行情','book','#006e91'],partner:['相亲','social','#bd3865'],
-  see:['觉察','study','#13734a'],risk:['逆流','flag','#67388c'],
+  see:['启发','study','#13734a'],risk:['风暴','flag','#67388c'],
   project:['金色项目','star','#98600d']
 }
 const hints={
   payday:'抽卡后输入月现金流，放弃会错过本次领款。',
-  news:'想卖资产选行情，想体验新事件选觉察。',
+  news:'想卖资产选行情，想体验新事件选启发。',
   chance:'选一类看看机会。看完可以不投资，考察费不退。',
-  see:'抽一张觉察卡，读完后点确认。',risk:'翻牌看看将遇到什么挑战。',
+  see:'抽一张启发卡，读完后点确认。',risk:'翻牌看看将遇到什么挑战。',
   project:'先看项目，再决定是否投资。',child:'添一个孩子，消耗 2 点精力，每月增加抚养费。',
   partner:'抽取伴侣，家庭收入和支出会一起变化。',give:'可捐总收入的 10%，换一次掷三骰的机会。',
-  grace:'选择想去的格子，结算日除外。',exit:'从出口回到平流层。'
+  grace:'选择想去的格子，发薪日除外。',exit:'从出口回到奋斗海域。'
 }
 function drawPanel(e){
   const chance=e.deck==='chance',news=e.deck==='news'
@@ -101,7 +101,7 @@ function drawPanel(e){
     return btn('lifePick',`<strong>${name}</strong><span>${sprite(art,30)}</span><small>${a.disabled||price}</small>`,'deck-back',
       `data-key="${a.key}" style="--deck:${color}" aria-label="抽取${name}卡 ${price}" ${a.disabled?'disabled':''}`)
   }).join('')
-  return `<section class="draw-panel"><h3>${chance?'机会格 · 选一类抽牌':news?'行情／觉察 · 二选一':e.title+' · 待抽牌'}</h3>
+  return `<section class="draw-panel"><h3>${chance?'机会格 · 选一类抽牌':news?'行情／启发 · 二选一':e.title+' · 待抽牌'}</h3>
     <p class="landing-tip" role="status">${esc(hints[e.deck]||SPACES.find(t=>t.kind===e.deck)?.desc||'点击牌背查看本格事件。')}</p>
     <div class="draw-rack">${cards}</div>
     <p>${chance?'点击牌背支付考察费，投资另计':news?'免费二选一，点击牌背抽取':'点牌背抽取，放弃不扣费'}</p>
@@ -135,7 +135,7 @@ function wallet(r,me){
     </div>
     <div class="wealth">
       <div class="mini-ledger">${rows([['月收入',short(s.income)],['月支出',short(s.expense)],[fast?'项目月收益':'被动收入',short(fast?s.projectIncome:s.passive)],['银行借款',short(s.loan)]])}</div>
-      <div class="progress"><label>${fast?'梦想资金':'顺流门槛'}<b>${short(total)} ${fast?'/':' / 需超过'} ${short(goal)}</b></label>${useBar(total,Math.max(1,goal))}</div>
+      <div class="progress"><label>${fast?'梦想资金':'自由海域门槛'}<b>${short(total)} ${fast?'/':' / 需超过'} ${short(goal)}</b></label>${useBar(total,Math.max(1,goal))}</div>
       <div class="dream-name">${sprite('star',20)}<b>${d.name}</b><span>${p.achieved.includes(p.dream)?'已实现':(d.cost/W)+' 万 · '+d.energy+' 精力'}</span></div>
     </div>
     <div class="life-actions">${btn('bank',sprite('chest',22)+'财务管理','flat')}${btn('logs',sprite('book',20)+'日志','flat')}</div>
@@ -188,7 +188,7 @@ export function ledger(g,i){
        ['累计慈善',donated(p)]])}
     ${cells('负债',[...p.debts.map((v,i)=>[DEBTS[i],v]).filter(([,v])=>v),...p.assets.filter(a=>a.mortgage).map(a=>[a.name+'抵押',a.mortgage]),['银行借款',s.loan],['每月利息',s.interest]])}
     ${p.perks.length?`<section><h3>经历与权益</h3><p>${[...new Set(p.perks.map(c=>c.name))].join('、')}</p></section>`:''}
-    ${fast?cells('顺流目标',[['选择的梦想',DREAMS[p.dream].name],['已实现',p.achieved.map(d=>DREAMS[d].name).join('、')||'暂无'],['当前称号',titles(p).join('、')||'暂无']]):cells('顺流审核',entryChecks(p,g.strict).map(([t,v])=>[t,v?'已满足':'未满足']))}
+    ${fast?cells('自由海域目标',[['选择的梦想',DREAMS[p.dream].name],['已实现',p.achieved.map(d=>DREAMS[d].name).join('、')||'暂无'],['当前称号',titles(p).join('、')||'暂无']]):cells('自由海域审核',entryChecks(p,g.strict).map(([t,v])=>[t,v?'已满足':'未满足']))}
   `
 }
 const cmd=(key,text,index='')=>btn('money',text,'small-pick',`data-cmd="${key}" data-i="${index}"`)
@@ -230,13 +230,14 @@ export function result({room:r,me}){
 export function help(settings){
   const tips=[
     ['coin','先领钱','总收入减去总支出，填入结果领钱。例如收入 6,000、支出 3,200，就填 2800。输错三次会错过本次领款。'],
-    ['dice','轮到你就点骰子','看点数，等角色跳完。路过结算日先结算，停下再看本格提示。'],
+    ['flag','认识三大海域','从中圈的奋斗海域出发，找机会、攒资产。停在「遭遇风暴」格会进入中央的风暴海域。从对侧驶出后回到奋斗海域。外圈是实现梦想的自由海域。'],
+    ['dice','轮到你就点骰子','看点数，等角色跳完。路过发薪日先结算，停下再看本格提示。'],
     ['book','点牌背，或让下一位玩','单张牌通常扣 200 元，以牌背为准。放弃不扣费，也不会获得本格奖励。'],
     ['work','选机会，增加收入',settings?.flatFee?'本局每次考察扣 200 元。投资另付，看完不买也不退考察费。':'金融、副业考察费各 100 元，地产、企业各 500 元。投资另付，考察费不退。'],
-    ['social','绿色格免费二选一','选行情，看有没有人收购你的资产。选觉察，看看新事件。逆流层的眼睛格只抽觉察。'],
+    ['social','绿色格免费二选一','选行情，看有没有人收购你的资产。选启发，看看新事件。风暴海域的眼睛格只抽启发卡。'],
     ['energy','照顾好精力','休息一轮恢复 2 点，前两次免费。低于 −2 点会出局。'],
-    ['start','从平流进入顺流','让被动收入超过总支出，保持精力大于 0，还清银行贷款。'+(settings?.strict?'本局还需被动收入超过 5,000 元。':'')+'轮到你时点申请进入顺流。'],
-    ['star','60 岁结算','留在顺流层并还清银行贷款。完成自己的梦想、累计慈善超过 1,000 万或现金超过 1 亿，都能获得称号。']
+    ['start','从奋斗海域驶向自由海域','让被动收入超过总支出，保持精力大于 0，还清银行贷款。'+(settings?.strict?'本局还需被动收入超过 5,000 元。':'')+'轮到你时点「申请驶向自由海域」。'],
+    ['star','60 岁结算','留在自由海域并还清银行贷款。完成自己的梦想、累计慈善超过 1,000 万或现金超过 1 亿，都能获得称号。']
   ]
   return title('book','游戏规则')+btn('voice',spoken?'落格语音 · 开':'落格语音 · 关','flat voice-switch',`aria-pressed="${spoken}"`)+`<div class="tips">${tips.map(([img,t,s],i)=>`<section>${sprite(img,27)}<div><h3>${i+1}. ${t}</h3><p>${s}</p></div></section>`).join('')}</div>`+btn('close','知道了','big gold wide')
 }

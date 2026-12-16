@@ -291,7 +291,7 @@ test('四个独立身份通过 HTTP 完整玩完一局，终局同步后回大�
   assert.equal((await api(as(host, 'start'))).room.game.round, 1)
 })
 
-test('三层推演可坐六人，先领款再首发，时钟到 60 岁后冻结，重开保留设定',async t=>{
+test('三海域推演可坐六人，先领款再首发，时钟到 60 岁后冻结，重开保留设定',async t=>{
   const {api,advance,restart}=await setup(t)
   const host=await api({...create,mode:'life',duration:105,strict:true,job:11,dream:13})
   const group=[host]

@@ -41,7 +41,7 @@ test('经过与停留有别。银金翅膀叠加，补充始终只有一骰',()=
   assert.equal(p.cash,14800)
   assert.equal(p.energy,11)
 })
-test('负债阈值、还款与按千取整。账户原有债务不阻挡顺流',()=>{
+test('负债阈值、还款与按千取整。账户原有债务不阻挡自由海域',()=>{
   const g=table(),p=g.players[0]
   p.assets.push({kind:'business',income:3200})
   assert.ok(!eligible(p,false))
@@ -58,7 +58,7 @@ test('负债阈值、还款与按千取整。账户原有债务不阻挡顺流',
   assert.equal(p.cash,712800)
   assert.equal(p.layer,'fast')
 })
-test('逆流入口抽风险，反向穿行，恩典不能选择结算日',()=>{
+test('风暴海域入口抽风暴卡，反向穿行，幸运降临不能选择发薪日',()=>{
   const g=table(),p=g.players[0]
   g.decks.risk=['R06']
   move(g,6);pick(g,'claim',2800);pick(g,'reveal')
@@ -153,7 +153,7 @@ test('转售须买方确认并支付两项费用，精力交易不可重放',()=
   assert.equal(p.cash,14600)
   assert.equal(statement(q).passive,1200)
 })
-test('信托隔离、顺流现金流与回到平流后的单独派息',()=>{
+test('信托隔离、自由海域现金流与回到奋斗海域后的单独派息',()=>{
   const g=table(),p=g.players[0]
   p.layer='fast';p.cash=600*W
   event(g,'trust');pick(g,'trust',500)
@@ -260,7 +260,7 @@ test('274 张新牌，未点牌不扣款，机会收费一次，绿色格免费�
   assert.equal(h.event.id,id)
   assert.equal(h.players[0].cash,cash)
 })
-test('四个共用格均可选择，逆流眼睛格只抽觉察，统一考察费仅用于机会',()=>{
+test('四个共用格均可选择，风暴海域的眼睛格只抽启发卡，统一考察费仅用于机会',()=>{
   for(const pos of [2,10,14,22]){
     const g=table()
     g.players[0].pos=pos-1
@@ -281,7 +281,7 @@ test('四个共用格均可选择，逆流眼睛格只抽觉察，统一考察�
   pick(h,'business')
   assert.equal(h.players[0].cash,cash-200)
 })
-test('结算日放弃免费换人，抽取只扣一次 200 元',()=>{
+test('发薪日放弃免费换人，抽取只扣一次 200 元',()=>{
   const g=table(),p=g.players[0],cash=p.cash
   move(g,4)
   const h=structuredClone(g)

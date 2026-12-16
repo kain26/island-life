@@ -1,6 +1,6 @@
 import {options,exchange,payout} from './exchange.mjs'
 import {randomInt} from 'node:crypto'
-import {JOBS,DREAMS,MAP,SPACES,statement,short,money,fastBase,eligible,step,ageAt,W,diceOptions,titles,DEBTS,fundName} from './public/life-rules.mjs'
+import {JOBS,DREAMS,LAYERS,MAP,SPACES,statement,short,money,fastBase,eligible,step,ageAt,W,diceOptions,titles,DEBTS,fundName} from './public/life-rules.mjs'
 import {catalog,packs,costs,categories} from './cards.mjs'
 
 const requireIt=(ok,msg='这项操作当前不可用')=>{if(!ok)throw new Error(msg)}
@@ -89,7 +89,7 @@ function reset(g,p){
   if(partner)p.energy+=partner.energy
   g.offers=g.offers.filter(o=>o.from!==id&&o.to!==id)
   g.todo=g.todo.filter(e=>e.who!==g.turn)
-  log(g,p.name+' 破产，回到平流层。家庭、保险与信托保留。'+(fast?'':'停一轮。'))
+  log(g,p.name+' 破产，回到奋斗海域。家庭、保险与信托保留。'+(fast?'':'停一轮。'))
 }
 function checkEnergy(g,p){
   while(p.energy< -2){
@@ -120,7 +120,7 @@ function settleDebt(g,p){
 }
 function settlePosition(g,p,layer,pos,exit=false){
   const t=MAP[layer][pos]
-  if(exit){log(g,p.name+' 从对侧出口回到平流。');return}
+  if(exit){log(g,p.name+' 从对侧出口回到奋斗海域。');return}
   if(t.kind==='gate'){
     p.layer='rough'
     p.entry=pos
@@ -148,7 +148,7 @@ function travel(g,p,n){
     if(t.kind==='draw')g.todo.push({kind:'receive',who})
     if(t.kind==='trust'||(t.kind==='fund'&&p.funds[p.pos]))g.todo.push({kind:t.kind,who,pos:p.pos})
     if(i===n-1){
-      log(g,`${p.name} 掷出 ${g.dice.join(' + ')}，抵达${s.exit?'平流出口':t.name}。`)
+      log(g,`${p.name} 掷出 ${g.dice.join(' + ')}，抵达${s.exit?'奋斗海域入口':t.name}。`)
       const stop={kind:'land',who,layer:p.layer,pos:p.pos,exit:!!s.exit}
       g.todo.splice(beforeLanding,0,{kind:'reveal',who,stop})
     }
@@ -206,7 +206,7 @@ function advance(g){
     if(e.kind==='receive'){
       const amount=statement(p).net
       p.cash+=amount
-      log(g,p.name+' 顺流结算 '+signed(amount))
+      log(g,p.name+' 自由海域结算 '+signed(amount))
       settleDebt(g,p)
       continue
     }
@@ -251,10 +251,10 @@ export function decision(g){
       const t=MAP[e.stop.layer][e.stop.pos]
       const kind=e.stop.exit?'exit':t.kind
       d.deck=({gate:'risk',marry:p.partner?'marry':'partner',draw:'project'})[kind]||kind
-      show(e.stop.exit?'返回平流':t.name,'点击牌背抽牌')
+      show(e.stop.exit?'驶出风暴':t.name,'点击牌背抽牌')
       if(kind==='news'){
         add('market','行情','免费抽一张行情卡')
-        add('see','觉察','免费抽一张觉察卡')
+        add('see','启发','免费抽一张启发卡')
       }else if(kind==='chance'){
         for(const deck of Object.keys(costs)){
           const price=drawFee(g,deck)
@@ -270,31 +270,31 @@ export function decision(g){
       break
     }
     case 'roll':
-      if(eligible(p,g.strict))add('enter','申请进入顺流','立即领取 '+short(fastBase(p))+' 元')
+      if(eligible(p,g.strict))add('enter','申请驶向自由海域','立即领取 '+short(fastBase(p))+' 元')
       for(const n of diceOptions(p))add('dice'+n,`掷 ${n} 粒骰子`,n>=3?'消耗一枚银翅膀':'按点数前进')
       if(p.lost)add('search','自己求职','扣 2 精力，成功再交回 6 点。本轮不前进。',p.energy<0?'精力不足':'')
       if(p.partner?.lost)add('partnerSearch','伴侣求职','扣 2 精力，成功再交回 6 点。本轮不前进。',p.energy<0?'精力不足':'')
       opt('rest','休息一轮',p.rests<2?0:s.expense,0,(p.rests<2?`剩 ${2-p.rests} 次免费`:'花费 '+short(s.expense)+' 元')+' · 恢复 2 精力')
       break
     case 'pay':
-      show(e.initial?'开局领款':'结算日',`报出月现金流。总收入 ${money(s.income)}，总支出 ${money(s.expense)}。还可尝试 ${3-e.tries} 次。`)
+      show(e.initial?'开局领款':'发薪日',`报出月现金流。总收入 ${money(s.income)}，总支出 ${money(s.expense)}。还可尝试 ${3-e.tries} 次。`)
       add('claim','确认领取','填入总收入减总支出的金额。','',{unit:'元',claim:true,min:0,max:1e12,step:1})
       skip('放弃本次领款')
       break
     case 'payday':
-      show('补充精力','正好停在结算日，可用总收入的 10% 恢复精力。')
+      show('补充精力','正好停在发薪日，可用总收入的 10% 恢复精力。')
       opt('recharge','掷一骰补充',fee(p))
       skip('不补充');break
     case 'give':
-      show('平流慈善','捐出总收入的 10%，可获得一枚银翅膀。')
+      show('奋斗海域 · 慈善','捐出总收入的 10%，可获得一枚银翅膀。')
       opt('give','捐款',fee(p));skip();break
     case 'chance':
       show('考察机会','先支付考察费再看牌。放弃购买也不退考察费。')
       for(const [deck,n] of Object.entries(costs))opt(deck,categories[deck],drawFee(g,deck))
       skip('本次不考察');break
     case 'news':
-      show('行情与觉察','任选一种，免考察费。')
-      add('market','查看行情','寻找资产交易机会');add('see','抽取觉察','学习技能或参加活动');skip();break
+      show('行情与启发','任选一种，免考察费。')
+      add('market','查看行情','寻找资产交易机会');add('see','抽启发卡','学习技能或参加活动');skip();break
     case 'child':
       show('家庭添丁',`增加一名孩子，每月支出增加 ${money(JOBS[p.job].child)} 元，扣 2 精力。`)
       ack('更新家庭账本');break
@@ -307,12 +307,12 @@ export function decision(g){
     case 'lose':
       show('失业',`支付 ${money(s.expense)} 元，暂停工资和税金，获得 6 精力。下回合可以求职。`);ack();break
     case 'grace':
-      show('恩典','任选平流或逆流的一处地点，立即执行。不能选结算日或重复触发恩典。')
-      for(const t of SPACES.filter(t=>t.layer!=='fast'&&!['payday','grace'].includes(t.kind)))add(t.layer+t.i,t.name,(t.layer==='plain'?'平流':'逆流')+' · '+(t.i+1))
+      show('幸运降临','任选奋斗海域或风暴海域的一处地点，立即执行。不能选发薪日或重复触发幸运降临。')
+      for(const t of SPACES.filter(t=>t.layer!=='fast'&&!['payday','grace'].includes(t.kind)))add(t.layer+t.i,t.name,LAYERS[t.layer]+' · '+(t.i+1))
       break
     case 'enter':
-      show('可以进入顺流了','已通过四项审核。现在进入会立即领取 '+short(fastBase(p))+' 元。')
-      add('enter','现在进入');skip('暂留平流');break
+      show('可以驶向自由海域了','已满足全部条件。现在进入会立即领取 '+short(fastBase(p))+' 元。')
+      add('enter','现在进入');skip('暂留奋斗海域');break
     case 'trust':{
       const max=Math.floor(p.cash/(110*W))*100
       show('资产信托','自有现金投资，手续费 10%，月收益 1%。离婚、破产都保留。')
@@ -339,7 +339,7 @@ export function decision(g){
     case 'audit':
       show('税务稽查',p.advisor?'财务顾问豁免本次罚款。':`系统核对报表，发现 ${problemCount(p)} 处差错，每处罚 100 万。`)
       ack('完成核查');break
-    case 'bust':show('破产','清空流动资金和普通资产，保留家庭、保险和信托。');ack('回到平流');break
+    case 'bust':show('破产','清空流动资金和普通资产，保留家庭、保险和信托。');ack('回到奋斗海域');break
     case 'liquidate':
       show('资金不足','还差 '+money(-p.cash)+' 元。按成本的一半变现资产，不足时破产。')
       p.assets.forEach((a,i)=>{if(assetValue(a))add('sell'+i,'变卖'+a.name,'收回 '+short(assetValue(a))+' 元')})
@@ -364,9 +364,9 @@ export function decision(g){
         d.text=`每月工资 ${money(c.salary)} 元，生活支出 ${money(c.expense)} 元，精力 +${c.energy}。`
         ack('登记婚配');break
       }
-      if(c.deck==='risk'){ack('执行逆流');break}
+      if(c.deck==='risk'){ack('处理风暴事件');break}
       if(c.deck==='see'){
-        add('learn','接受觉察',`费用 ${short(c.cost)} 元 · 精力 ${sign(-c.energy)}`,receivable(p,c)?spend(c.cost,c.energy):'已经拥有')
+        add('learn','获得启发',`费用 ${short(c.cost)} 元 · 精力 ${sign(-c.energy)}`,receivable(p,c)?spend(c.cost,c.energy):'已经拥有')
       }else if(c.effect==='stock'){
         const max=Math.floor(p.cash/(100*c.price))*100,own=remainingShares(p,c.symbol)
         d.text=`每股 ${c.price} 元。持有 ${money(own)} 股，按 100 股的整数倍交易。全桌依次选择。历史价格 ${c.history||'5–30'} 元。`
@@ -517,7 +517,7 @@ export function actLife(g,a,die=d6){
   else if(k==='enter'){
     p.base=fastBase(p)
     p.layer='fast';p.pos=0;p.cash+=statement(p).net
-    label='进入顺流，领取首笔现金流'
+    label='进入自由海域，领取首笔现金流'
     g.todo.unshift({kind:'trust',who:g.turn,pos:0})
   }else if(e.kind==='roll'){
     if(k.startsWith('dice')){

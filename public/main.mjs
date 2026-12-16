@@ -286,7 +286,7 @@ function preview(){
   draft.job=Number(f.job.value)
   draft.dream=Number(f.dream.value)
   $('#start-preview').innerHTML=L.preview(draft.job,draft.dream)
-  if(f.strict)$('#gate-help').textContent=f.strict.value==='1'?'在标准条件上，还要求被动收入超过 5,000 元。':'在平流层，被动收入超过支出、没有银行贷款且精力为正时可进入顺流。'
+  if(f.strict)$('#gate-help').textContent=f.strict.value==='1'?'在标准条件上，还要求被动收入超过 5,000 元。':'在奋斗海域，被动收入超过支出、没有银行贷款且精力为正时可进入自由海域。'
 }
 dialog.addEventListener('change',e=>{if(e.target.closest('.life-form select'))preview()})
 dialog.addEventListener('keydown',e=>{
