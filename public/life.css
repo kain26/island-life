@@ -50,7 +50,6 @@ select{border:2px solid #bc9c6a;border-radius:8px;padding:8px;background:#fffef6
 .space svg{width:2.8cqw;height:auto}
 .space.rough svg{width:2.35cqw}
 .space b{white-space:nowrap;font-weight:900}
-.space.marked i{position:absolute;right:.2cqw;top:.3cqw;background:#ef3826;width:1.3cqw;border:.24cqw solid white;aspect-ratio:1;border-radius:50%}
 .space.occupied>*{visibility:hidden}
 .space.above-dock svg{display:none}
 .space.above-dock b{translate:0 -1.43cqw}
@@ -78,10 +77,6 @@ select{border:2px solid #bc9c6a;border-radius:8px;padding:8px;background:#fffef6
 .flat-piece svg{width:100%;height:auto}
 .chart-key{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;font-size:13px;color:#f0fffe;margin-top:15px;gap:6px}
 .chart-key button{display:flex;gap:6px;align-items:center}
-.chart-key button:before{content:"";background:#fff2c7;width:11px;height:11px;border:2px solid var(--ink);border-radius:4px}
-.chart-key button:nth-child(2):before{background:#d7beff}
-.chart-key button:nth-child(3):before{background:#9ee5f1}
-.chart-key button:last-child:before{border-radius:50%;background:#e74c34;border:2px solid white;width:9px;height:9px}
 .life-wallet{width:100%;padding:20px 16px 17px;display:flex;flex-direction:column;gap:14px;justify-content:space-between}
 .life-wallet .topline .face{height:42px;width:42px}
 .life-wallet .topline{margin-bottom:15px}
@@ -110,9 +105,6 @@ select{border:2px solid #bc9c6a;border-radius:8px;padding:8px;background:#fffef6
 .choices .choice{width:100%;min-height:45px}
 .choice em{color:#9a3c24}
 .choice:disabled{opacity:.75}
-.entry-choice{display:flex;flex-direction:column;border:2px solid var(--line);border-radius:12px;overflow:hidden;background:white}
-.entry-choice .choice{border:0;border-top:1px solid var(--line);background:#ffebaf;border-radius:0}
-.entry-choice .choice b{color:#613d0b}
 .units{display:flex;align-items:center;gap:10px;padding:10px 14px;font-size:16px;white-space:nowrap}
 .bank-link{margin:15px auto 0}
 .grace-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
@@ -194,7 +186,6 @@ select{border:2px solid #bc9c6a;border-radius:8px;padding:8px;background:#fffef6
   .map-tools button,.steps{font-size:12px;padding:5px 9px;border-width:1px}
   .chart-key{gap:3px}
   .chart-key button{gap:3px;font-size:11px}
-  .chart-key button:before{width:9px;height:9px;border-width:1px}
   .life-wallet{grid-template-columns:1fr;gap:9px;padding:12px}
   .life-wallet .turn-box{padding-bottom:7px}
   .life-wallet .turn-box .big{min-height:41px}
@@ -363,3 +354,49 @@ body.playing{background-color:#076c96;background-image:radial-gradient(ellipse a
   .cash-pass::after{content:"";position:absolute;inset:auto 0 0;height:5px;background:#08776d;transform-origin:left;animation:cash-pass 2.8s linear forwards}
   @keyframes cash-pass{to{transform:scaleX(0)}}
 }
+
+.chart .chart-key{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(3px,.5vw,8px)}
+.chart .chart-key button{flex-direction:column;gap:2px;padding:6px 0;min-height:50px;border-radius:12px;font-size:clamp(11px,1vw,14px);box-shadow:0 3px #064567;background:#064d70;color:white}
+.chart .chart-key b{font-size:1.15em}
+.chart .chart-key button[aria-current]{background:#fff7d7;color:#183556;border-color:white}
+.chart .chart-key .key-dream{background:#ad3036;border-color:#ffdba0;box-shadow:0 3px #692640}
+.key-dream b{color:#ffef99}
+.chart .chart-key button:is(:hover,:focus-visible){outline:2px solid white;outline-offset:1px}
+.sea-board .space.marked{outline:.39cqw solid #b82632;box-shadow:0 0 0 .68cqw #fff9da;z-index:1}
+.space.marked i{visibility:visible;position:absolute;left:50%;top:50%;translate:calc(-50% + var(--mx)) calc(-50% + var(--my));white-space:nowrap;padding:.38cqw .6cqw;border:.26cqw solid #ffefad;border-radius:1cqw;background:#ac2132;color:#fff7be;line-height:1.2;font-size:2.1cqw;font-style:normal;font-weight:900;text-shadow:none;box-shadow:0 .35cqw #68151b;pointer-events:none}
+.chart:has(.key-fast:is(:hover,:focus-visible)) .space.fast,
+.chart:has(.key-plain:is(:hover,:focus-visible)) .space.plain,
+.chart:has(.key-rough:is(:hover,:focus-visible)) .space.rough{background:#fff5ac70;outline:.3cqw solid #fff;box-shadow:0 0 1.2cqw #ffdf40}
+.chart:has(.key-dream:is(:hover,:focus-visible)) .marked i{box-shadow:0 0 0 .45cqw white,0 0 2cqw #ffda31}
+@media(max-width:580px){
+  .space.marked i{font-size:2.55cqw}
+  .chart .chart-key .key-dream b{font-size:1em}
+}
+
+/* Quiet reading area, separate controls and raised action buttons. */
+dialog.event .story{line-height:1.65;margin:12px 0;font-size:17px}
+dialog.event .context{flex-wrap:wrap;background:transparent;font-size:13px;color:#445b6e;padding:3px 0;gap:6px}
+dialog.event .context span{gap:3px}
+.event-actions{margin-top:15px;padding-top:14px;border-top:2px dashed #dcc79e}
+.event-actions h3{font-size:14px;color:#526377}
+.event-actions .choices{margin-top:9px;gap:14px}
+.event-actions .entry-choice{display:grid;gap:8px}
+.entry-choice>span{font-size:14px;color:#455a6c;line-height:1.45}
+.entry-choice .units{padding:0}
+dialog .choices .choice,dialog .small-pick{background:#086693;color:white;border:2px solid #12385a;box-shadow:inset 0 3px #ffffff40,0 3px #103552;font-weight:800}
+dialog .choices:not(.grace-grid) .choice{min-height:48px;display:flex;justify-content:center;gap:9px;font-size:17px;text-align:center;padding:10px;flex-wrap:wrap}
+dialog .choices .choice span{color:inherit}
+dialog .choices .choice.primary,dialog .choices>.choice:only-child:not(.alternative):not(.pass),dialog .big.gold{background:#ffcc46;color:#442b0d;box-shadow:inset 0 4px #ffe897,0 3px #ce7118,0 5px #173653;border:2px solid #173653}
+dialog .choices .choice.pass,dialog .bank-link{background:#fffdf3;border:2px solid #8598a2;box-shadow:0 2px #637686;color:#24465e}
+dialog .bank-link{min-height:40px;border-radius:10px;font-size:14px;margin-top:18px}
+dialog .choices .choice:disabled{color:#606979;background:#e5e6e2;border-color:#c7c9c5;opacity:1;box-shadow:none}
+dialog .choice em{font-size:14px;font-style:normal}
+dialog .choices .choice:not(:disabled):active,dialog .small-pick:active,dialog .big.gold:active{transform:translateY(3px);box-shadow:none}
+dialog .grace-grid{gap:10px 6px}
+
+.transfer-options summary{cursor:pointer;text-align:center;padding:11px;color:#07577e;background:#e3f6ff;border:2px solid #166287;box-shadow:0 3px #18415b;border-radius:12px;font-weight:800}
+.transfer-options p{font-size:14px;margin:14px 0}
+.transfer-options .entry-choice{grid-template-columns:2fr 3fr;align-items:center;margin-bottom:12px}
+.transfer-options input{min-width:0}
+.transfer-options .units{min-width:0}
+dialog .transfer-options .choice{overflow-wrap:anywhere}

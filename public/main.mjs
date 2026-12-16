@@ -40,7 +40,6 @@ function openModal(kind,content) {
   dialog.className=kind
   dialog.innerHTML=content
   if(!dialog.open) dialog.showModal()
-  stopHarbor=state?null:mountHarbor($('.harbor'))
   mountSocial()
   dialog.scrollTop=0
 }

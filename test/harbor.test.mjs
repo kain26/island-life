@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {home,lobby} from '../public/views.mjs'
-import {setup,routeGuide} from '../public/life-view.mjs'
-import {createLife} from '../life.mjs'
-import {DREAMS,dreamPrice} from '../public/life-rules.mjs'
+import {setup,routeGuide,play,event} from '../public/life-view.mjs'
+import {createLife,lifeView} from '../life.mjs'
+import {DREAMS,dreamPrice,MAP} from '../public/life-rules.mjs'
 
 test('码头保留角色选择，对局设置保留默认值',()=>{
   const page=home(true,null,6)
@@ -37,4 +37,31 @@ test('海域指南按严格门槛核对，并使用实际梦想价格',()=>{
   assert.equal(dreamPrice(g,p,3),2*DREAMS[3].cost)
   assert.match(routeGuide(g,p,'dream'),/已翻倍/)
   assert.equal(dreamPrice(g,other,3),DREAMS[3].cost)
+})
+
+test('海域位置和个人梦想格号对应棋盘，标记只出现一次',()=>{
+  const seats=[0,1].map(i=>({name:'玩家'+i,id:String(i),avatar:i,job:i,dream:0}))
+  const g=createLife(seats,{},0,()=>1)
+  for(const [dream] of DREAMS.entries()){
+    g.players[0].dream=dream
+    const page=play({room:{game:lifeView(g,0),seats},me:'0'},false)
+    const index=MAP.fast.findIndex(t=>t.dream===dream)
+    assert.match(page,/外圈<\/b><span>自由海域/)
+    assert.match(page,/内圈<\/b><span>奋斗海域/)
+    assert.match(page,/最内圈<\/b><span>风暴海域/)
+    assert.equal(page.split('★ 梦想').length-1,1)
+    assert.ok(page.includes('外圈第 '+(index+1)+' 格'))
+    assert.ok(page.includes('你的梦想" data-cell="fast'+index+'"'))
+  }
+})
+
+test('事件说明和主操作分开，转让表单默认收起',()=>{
+  const g=createLife([0,1].map(i=>({name:'玩家'+i,id:String(i),avatar:i,job:i,dream:0})),{},0,()=>1)
+  Object.assign(g,{turn:0,event:{kind:'split',who:0}})
+  const split=event(lifeView(g,0))
+  assert.match(split,/消耗 2 精力。[^]*下一步[^]*choice primary" data-key="ok"[^]*确认并继续/)
+  g.event={kind:'card',who:0,id:'v3-finance-G01'}
+  g.players[0].cash=60000
+  const card=event(lifeView(g,0))
+  assert.match(card,/choice primary" data-key="buy"[^]*<details class="transfer-options">[^]*data-key="trade1"[^]*<\/details>[^]*choice pass" data-key="skip"/)
 })
