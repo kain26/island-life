@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {step} from '../public/life-rules.mjs'
-import {journeyMs,TOSS,HOP,square} from '../public/journey.mjs'
+import {journeyMs,TOSS,HOP,square,diceProgress,HOLD} from '../public/journey.mjs'
 import {atTime,journey,lineup,grid,nodes} from '../public/route.mjs'
 
 const player=(pos=0,layer='plain',entry)=>({id:'a',pos,layer,entry})
@@ -58,4 +58,16 @@ test('双向逆流、过起点、外环和四骰最大点数沿逐格路径播�
   for(let ms=0;ms<journeyMs(24);ms+=60)steps.add(atTime(stops,ms).landed)
   assert.deepEqual([...steps],Array.from({length:25},(_,i)=>i))
   assert.equal(stops.at(-1).key,'plain0')
+})
+
+test('骰面定格 1.2 秒，消失后才开始第一跳',()=>{
+  const {stops}=roll(player(),4)
+  assert.equal(HOLD,1200)
+  for(const ms of [560,1160,1760]){
+    assert.equal(diceProgress(ms),.82)
+    assert.equal(atTime(stops,ms).lift,0)
+    assert.equal(atTime(stops,ms).x,stops[0].x)
+  }
+  assert.equal(diceProgress(TOSS),1)
+  assert.ok(atTime(stops,TOSS+HOP/2).lift>.9)
 })

@@ -70,8 +70,7 @@ select{border:2px solid #bc9c6a;border-radius:8px;padding:8px;background:#fffef6
 .in-transit .turn-box:after{content:'正在移动…';display:block;text-align:center;padding:18px}
 .in-transit .life-actions{pointer-events:none;opacity:.45}
 .dice-cloud{display:none;position:absolute;z-index:4;pointer-events:none;inset:0;align-items:center;justify-content:center;gap:1cqw;background:#07375036}
-.fallback .dice-cloud.show{display:flex;animation:vanish .9s forwards}
-@keyframes vanish{0%,81%{opacity:1}100%{opacity:0}}
+.fallback .dice-cloud.show{display:flex}
 .fallback .space{background:#ffe9a8;box-shadow:0 .48cqw #91512c}
 .fallback .space.fast{background:#bcfffb;box-shadow:0 .48cqw #22658b}
 .fallback .space.rough{background:#e2caff;box-shadow:0 .48cqw #68429e}
