@@ -33,27 +33,43 @@ export class Sculpt {
 }
 
 const white=0xfff6df,black=0x25182a,pink=0xff8780,brown=0x6b352f
-const fur=[0xff9627,0xfffefe,0xc47b42,0x76d64b,0x975538,0xffbc88,0xd38b4d]
+const fur=[0xff9627,0xfffefe,0xc47b42,0x76d64b,0xffcf58,0xffd566,0xd38b4d]
 export const silks=[0xff5231,0x249cf5,0xf74597,0x1cc995,0x985af7,0xff8b19]
 export function figurine(parent,id,seat,material){
   const root=new T.Group(),torso=new T.Group()
   parent.add(root)
   root.add(torso)
-  const [cat,rabbit,bear,frog,sprout,flower,pony]=fur.map((_,i)=>id===i)
-  const otter=sprout||flower
+  const [cat,rabbit,bear,frog,lulu,mei,pony]=fur.map((_,i)=>id===i)
+  const citrus=lulu||mei
   const coat=fur[id],silk=silks[seat]
   const b=new Sculpt(),f=new Sculpt()
   const feet=[]
   b.ball(coat,0,1.83,0,1.38,1.52,1.17)
-  b.ball(white,0,1.72,.65,1,1.14,.67)
-  b.ball(silk,0,2.55,0,1.64,.5,1.42)
-  b.ball(0xffd632,0,2.34,1.33,.33,.33,.21)
-  b.ball(silk,-1.14,2.28,-1,.53,.37,1.44,-.3,.65)
+  if(citrus){
+    if(mei){
+      b.drum(white,0,1.06,0,1.58,1.82,.32,24)
+      b.drum(0xff94b2,0,1.79,0,1.08,1.79,1.5,24)
+      b.ball(0x94cdff,0,2.09,0,1.47,.22,1.47)
+      for(const x of [-1,1])b.ball(white,x*.41,2.4,1.13,.5,.35,.16)
+    }else{
+      b.ball(0xff872a,0,1.18,0,1.45,.78,1.23)
+      b.ball(0x498648,0,2,1.12,1.47,.11,.13,0,0,.49)
+      b.ball(0x87ba49,-.85,1.54,1.21,.68,.63,.3)
+      b.ball(white,-.85,1.4,1.37,.56,.43,.21)
+      for(const x of [-1,1])b.ball(black,-.85+x*.24,1.68,1.52,.085,.1,.06)
+      b.ball(pink,-.85,1.5,1.57,.14,.08,.07)
+    }
+  }else{
+    b.ball(white,0,1.72,.65,1,1.14,.67)
+    b.ball(silk,0,2.55,0,1.64,.5,1.42)
+    b.ball(0xffd632,0,2.34,1.33,.33,.33,.21)
+    b.ball(silk,-1.14,2.28,-1,.53,.37,1.44,-.3,.65)
+  }
   if(cat||pony||rabbit)b.ball(pony?brown:coat,1.16,1.7,-1.07,.49,.5,pony?1.83:1.3,.38,-.65)
   for(const sign of [-1,1]){
     const x=sign
     const leg=new Sculpt()
-    leg.ball(pony||otter?brown:white,0,-.68,.19,.63,.54,.86)
+    leg.ball(citrus?coat:pony?brown:white,0,-.68,.19,.63,.54,.86)
     leg.ball(coat,0,-.31,0,.52,.65,.51)
     const joint=leg.build(root,material)
     joint.position.set(x*.71,1.19,0)
@@ -86,11 +102,14 @@ export function figurine(parent,id,seat,material){
       f.ball(coat,sign*1.15,1.18,.31,.97,1,.98)
       f.ball(white,sign*1.15,1.18,.88,.76,.78,.56)
     }
-    if(otter){
-      f.ball(coat,sign*1.85,1.02,0,.57,.58,.43)
-      f.ball(pink,sign*1.89,1.03,.26,.34,.32,.22)
-      f.ball(white,sign*.36,-.49,1.67,.66,.61,.51)
-      if(sprout)f.ball(sign>0?0x8ee73d:0x35bc70,sign*.38,2.11,.22,.64,.28,.29,0,0,sign*.62)
+    if(citrus){
+      f.ball(coat,sign*1.65,1.14,0,.44,.62,.36,0,0,-sign*.52)
+      f.ball(0xe99435,sign*1.7,1.2,.21,.26,.4,.17,0,0,-sign*.52)
+      f.ball(white,sign*.94,.38,1.49,.45,.51,.29)
+      f.ball(black,sign*.84,.36,1.72,.29,.38,.17)
+      f.ball(0xffffff,sign*.84-.08,.52,1.87,.09,.1,.05)
+      if(mei)f.ball(0xff698c,-1.25+sign*.47,1.56+sign*.24,.94,.5,.49,.28,0,0,.48)
+      continue
     }
     if(pony)f.ball(brown,sign*.55,-.5,2.35,.14,.19,.1)
     const ex=sign*(frog?1.15:1),ey=frog?1.21:.1,ez=frog?1.41:1.63
@@ -99,16 +118,13 @@ export function figurine(parent,id,seat,material){
     f.ball(pink,sign*1.43,-.48,1.28,.39,.2,.17,0,sign*.48)
     if(bear||cat||rabbit)f.ball(white,sign*.31,-.39,1.69,.53,.47,.35)
   }
-  if(otter){
-    f.ball(black,0,-.21,2.13,.33,.21,.14)
-    f.ball(pink,0,-.85,2.04,.19,.2,.12)
-    if(flower){
-      for(let i=0;i<5;i++){
-        const a=i*Math.PI*2/5
-        f.ball(0xff537d,1.31+.45*Math.sin(a),1.33+.45*Math.cos(a),.95,.34,.34,.27)
-      }
-      f.ball(0xffdb45,1.31,1.33,1.21,.31,.31,.23)
-    }
+  if(citrus){
+    f.ball(0xff8c20,0,2.13,0,.67,.53,.62)
+    f.ball(0x547a36,.05,2.69,0,.095,.21,.09,0,0,-.22)
+    if(mei)f.ball(0xffadc0,-1.25,1.56,1.15,.26,.27,.22)
+    f.ball(0xff9e32,0,-.65,1.2,1.63,1.18,1.06)
+    const smile=new T.QuadraticBezierCurve3(new T.Vector3(-.43,-.78,2.22),new T.Vector3(0,-1.14,2.25),new T.Vector3(.43,-.78,2.22))
+    f.part(new T.TubeGeometry(smile,12,.045,6),brown,0,0,0,1,1,1)
   }
   else if(!pony)f.ball(black,0,-.21,frog?1.79:2.04,frog?.46:.27,frog?.085:.19,.12)
   const head=f.build(torso,material)

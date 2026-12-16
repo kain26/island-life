@@ -451,23 +451,22 @@ function paint(rows) {
 
 const icons = new Map(Object.entries(tiles).map(([name, rows]) => [name, paint(rows)]))
 const faces = heads.map(paint)
-// Island otters share a cream muzzle and wear different island plants.
-for(const flower of [false,true]){
-  const half=['...........','...........','...........','.......kkkk','.....kkdddd',
-    '..kkkdddddd','.kdddkddddd','.kdppdddddd','.kdppdddddd','..kdddddddd',
-    '.kddddkkddd','.kdddwkkddd','.kdddkkkiik','.kddddkiikk','.kdpppiiiik',
-    '.kdddpiiiii','..kddiiiiip','...kddiiiii','....kkdiiii','......kkkkk','...........','...........']
-  const rows=half.map(line=>{
-    const r=line.replaceAll('d',flower?'a':'d')
-    return r+[...r].reverse().join('')
-  })
-  const plant=flower?['..PP...','.PppP..','PPppPPP','PppyypP','.PpyypP','.PPppP.','..PPP..']:['GGG...TTT','GggG.TttT','.GggGttT.','..GGGTT..','....G....']
-  const x=flower?14:6
-  plant.forEach((line,j)=>{
-    const y=j+(flower?2:0),row=[...rows[y]]
-    ;[...line].forEach((color,i)=>{if(color!=='.')row[x+i]=color})
-    rows[y]=row.join('')
-  })
+// Tangerine pair. The bow sits on the viewer's left.
+for(const mei of [false,true]){
+  const half=['..........T','........koo','.......kooy','.......kooo','......kkOOO',
+    '..kkkkyyyyy','.kyyyyyyyyy','.koyyyyyyyy','..kyyyyyyyy','..kywwkyyyy',
+    '.kyywwkkyyy','.kyywkkyyyo','kyyyyyyoooo','kyyyyoooooo','kyyyooooooo',
+    'kyyyooooooo','.kyyoooeooo','.kyyyooeeee','..kyyyooooo','...kkkOOOOO',
+    '......kkkkk','...........']
+  const rows=half.map(r=>r+[...r].reverse().join(''))
+  if(mei){
+    const bow=['......RR.','.....RppR','.RR.RPppR','RppRppPPR','RppPPRRR.','RppPR....','.RRR.....']
+    bow.forEach((line,j)=>{
+      const y=j+1,row=[...rows[y]]
+      line.split('').forEach((color,i)=>{if(color!=='.')row[i]=color})
+      rows[y]=row.join('')
+    })
+  }
   faces.push(paint(rows))
 }
 for(const half of [
