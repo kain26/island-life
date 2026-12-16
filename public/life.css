@@ -76,12 +76,12 @@ select{border:2px solid #bc9c6a;border-radius:8px;padding:8px;background:#fffef6
 .fallback .space.rough{background:#e2caff;box-shadow:0 .48cqw #68429e}
 .flat-piece{position:absolute;top:0;left:0;translate:-50% -50%;width:5cqw;pointer-events:none}
 .flat-piece svg{width:100%;height:auto}
-.chart-key{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;font-size:13px;color:#f0fffe;margin-top:15px;gap:min(2vw,22px)}
-.chart-key span{display:flex;gap:6px;align-items:center}
-.chart-key span:before{content:"";background:#fff2c7;width:11px;height:11px;border:2px solid var(--ink);border-radius:4px}
-.chart-key span:nth-child(2):before{background:#d7beff}
-.chart-key span:nth-child(3):before{background:#9ee5f1}
-.chart-key span:last-child:before{border-radius:50%;background:#e74c34;border:2px solid white;width:9px;height:9px}
+.chart-key{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;font-size:13px;color:#f0fffe;margin-top:15px;gap:6px}
+.chart-key button{display:flex;gap:6px;align-items:center}
+.chart-key button:before{content:"";background:#fff2c7;width:11px;height:11px;border:2px solid var(--ink);border-radius:4px}
+.chart-key button:nth-child(2):before{background:#d7beff}
+.chart-key button:nth-child(3):before{background:#9ee5f1}
+.chart-key button:last-child:before{border-radius:50%;background:#e74c34;border:2px solid white;width:9px;height:9px}
 .life-wallet{width:100%;padding:20px 16px 17px;display:flex;flex-direction:column;gap:14px;justify-content:space-between}
 .life-wallet .topline .face{height:42px;width:42px}
 .life-wallet .topline{margin-bottom:15px}
@@ -130,7 +130,7 @@ select{border:2px solid #bc9c6a;border-radius:8px;padding:8px;background:#fffef6
 .ledger .sheet-sub{margin:12px 0}
 .ledger section p{font-size:14px;font-weight:500;line-height:1.8}
 @media(min-width:1101px) and (max-height:810px){
-  .life-shell{padding:7px 15px 16px;gap:11px;max-width:min(1480px,calc(100vh * 1.2 + 420px))}
+  .life-shell{padding:7px 15px 16px;gap:11px;max-width:min(1480px,calc(100vh * 1.2 + 397px))}
   .life-shell header{height:46px}
   .life-wallet{gap:10px;padding:13px}
   .life-wallet .topline{margin-bottom:9px}
@@ -192,9 +192,9 @@ select{border:2px solid #bc9c6a;border-radius:8px;padding:8px;background:#fffef6
   .space svg{width:2.9cqw}
   .start-sign{font-size:2.1cqw}
   .map-tools button,.steps{font-size:12px;padding:5px 9px;border-width:1px}
-  .chart-key{gap:10px}
-  .chart-key span{gap:4px;font-size:11px}
-  .chart-key span:before{width:9px;height:9px;border-width:1px}
+  .chart-key{gap:3px}
+  .chart-key button{gap:3px;font-size:11px}
+  .chart-key button:before{width:9px;height:9px;border-width:1px}
   .life-wallet{grid-template-columns:1fr;gap:9px;padding:12px}
   .life-wallet .turn-box{padding-bottom:7px}
   .life-wallet .turn-box .big{min-height:41px}
@@ -295,4 +295,62 @@ dialog.event.turn-card[open]{animation:unseal .48s cubic-bezier(.18,.78,.22,1);t
   .lobby .invite>div{gap:6px}
   .lobby .invite .flat{padding:9px;font-size:13px}
   .sailing-settings summary small{font-size:11px}
+}
+
+/* Interactive chart and personal sailing goals */
+body.playing{background-color:#076c96;background-image:radial-gradient(ellipse at 46% 38%,#00b4ce88,transparent 66%),repeating-radial-gradient(ellipse at 45% 50%,#0a89ab 0 28px,#118fae 29px 30px,#0a89ab 31px 51px)}
+.life-time{background:#064f73b3;box-shadow:inset 0 1px #ffffff36;padding:8px 16px;border-radius:30px}
+.life-time time{color:#ffe598;font-variant-numeric:tabular-nums}
+.life-time .meter{background:#043d60;border-color:#063757}
+.life-time .meter i{background:repeating-linear-gradient(90deg,#ffd85b 0 calc(12.5% - 2px),#fff0ae calc(12.5% - 2px) 12.5%)}
+.chart-key button{background:#055778b8;border:1px solid #6dd4e880;border-radius:30px;padding:7px 12px;line-height:1.25}
+.chart-key button[aria-current]{color:#163656;background:#fff9df;border-color:white;box-shadow:0 2px #055476}
+.chart-key button:hover{border-color:#fff}
+.route-strip{display:flex;gap:12px;align-items:center;background:#ffebb4;border-radius:12px;margin-bottom:16px;padding:12px 14px}
+.route-strip.rough{background:#e7dafa}
+.route-strip.fast{background:#c6f0ed}
+.checklist{padding:0;margin:8px 0 14px;list-style:none}
+.checklist li{display:flex;align-items:center;gap:9px;border-bottom:1px dashed #dec89f;padding:12px 0;font-size:15px}
+.checklist i{width:21px;height:21px;flex:none;border-radius:50%;border:2px solid #c2a170;background:#fffdf4;display:grid;place-items:center}
+.checklist .met i{background:#098271;border-color:#098271;color:white}
+.checklist b{margin-left:auto;color:#965019;font-size:14px;text-align:right}
+.checklist .met b{color:#067769}
+.route-guide>p{font-size:15px;color:#475c71}
+.goal-button{display:block;text-align:left;width:100%}
+.goal-button>span{display:flex;align-items:center;font-size:13px;gap:4px;color:#165875}
+.goal-button b{margin-left:auto;color:var(--ink)}
+.goal-button .meter{margin-top:7px}
+.life-wallet button.dream-name{width:100%;text-align:left;justify-content:start}
+.life-wallet .cash{border-radius:12px;background:#e1f6eb;border:1px solid #afd6c4;padding:8px 10px}
+.life-wallet .cash strong{overflow-wrap:anywhere}
+.life-wallet .cash small{color:#29615f}
+.life-wallet .mini-ledger{background:#ffefd0}
+.turn-box .subhead b{display:flex;align-items:center;gap:8px}
+.turn-box .subhead b:before{content:"";width:9px;height:9px;background:#c58739;border-radius:50%;box-shadow:0 0 0 3px #f6e6c4}
+.my-turn .subhead b{color:#006f63}
+.my-turn .subhead b:before{background:#009472;box-shadow:0 0 0 3px #ccecdf}
+.life-wallet .room-bar button{flex:1;padding:7px 3px;font-size:13px}
+.crew-seat .who small{overflow-wrap:anywhere;text-wrap:balance}
+.crew-seat em{flex:none}
+@media(max-width:850px){
+  .life-time{padding:5px 10px}
+  .life-wallet .room-bar{grid-column:1/-1}
+  .chart-key button{padding:7px 8px}
+  .life-wallet .cash strong{font-size:19px}
+}
+@media(max-width:580px){
+  .life-time{padding:3px 8px;border-radius:12px}
+  .life-time time{margin:0}
+  .chart-key button{padding:8px clamp(3px,1.5vw,9px)}
+  .checklist li{font-size:13px;gap:6px}
+  .checklist b{font-size:12px}
+}
+@media(max-width:370px){
+  .chart-key button{padding:7px 4px;font-size:10px}
+  .life-time{padding:2px 5px}
+  .life-time b{font-size:13px}
+  .life-time time{font-size:10px}
+  .life-shell .wordmark{width:78px}
+  .life-shell .tools{gap:4px}
+  .life-shell .tools .square:not(.rules-link){width:30px}
 }

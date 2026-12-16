@@ -1,6 +1,6 @@
 import {options,exchange,payout} from './exchange.mjs'
 import {randomInt} from 'node:crypto'
-import {JOBS,DREAMS,LAYERS,MAP,SPACES,statement,short,money,fastBase,eligible,step,ageAt,W,diceOptions,titles,DEBTS,fundName} from './public/life-rules.mjs'
+import {JOBS,DREAMS,LAYERS,MAP,SPACES,dreamPrice,statement,short,money,fastBase,eligible,step,ageAt,W,diceOptions,titles,DEBTS,fundName} from './public/life-rules.mjs'
 import {catalog,packs,costs,categories} from './cards.mjs'
 
 const requireIt=(ok,msg='这项操作当前不可用')=>{if(!ok)throw new Error(msg)}
@@ -226,9 +226,6 @@ function advance(g){
 const range=(min,max,step=1,unit='元')=>({min,max,step,unit})
 const usable=(p,target)=>target&&!target.out&&target!==p
 function remainingShares(p,symbol='K01'){return p.stocks.filter(l=>(l.symbol||'K01')===symbol).reduce((n,a)=>n+a.qty,0)}
-function dreamPrice(g,p,id){
-  return DREAMS[id].cost*(g.players.some(q=>q!==p&&q.achieved.includes(id))?2:1)
-}
 function problemCount(p) {
   const s=statement(p)
   return Number(p.debts.some(n=>n<0))+Number(s.net!==s.income-s.expense)+Number(p.assets.some(a=>!catalog[a.id]||!Number.isFinite(a.income)))

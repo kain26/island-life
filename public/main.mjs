@@ -360,6 +360,7 @@ document.addEventListener('click',e=>{
       f.job.value=(Number(f.job.value)+1+Math.floor(Math.random()*(JOBS.length-1)))%JOBS.length
       return preview()
     }
+    case 'route':return openModal('route-guide',L.routeGuide(g,g.players.find(p=>p.id===state.me),id))
     case 'space':return openModal('tile',L.tile(g,Number(i)))
     case 'bank':return openModal('bank',L.bank(state))
     case 'decide':return openModal('event',L.event(g))

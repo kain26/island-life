@@ -2,7 +2,7 @@ import {spoken} from './guide.mjs'
 import {logo,icon} from './art.mjs'
 import {avatar,sprite} from './sprites.mjs'
 import {esc,btn,tool,title,useBar,rows,companions as names,lobby as waiting} from './views.mjs'
-import {JOBS,DREAMS,LAYERS,MAP,SPACES,DEBTS,statement,entryChecks,titles,money,short,assetIncome,donated,W,fundName} from './life-rules.mjs'
+import {JOBS,DREAMS,LAYERS,MAP,SPACES,dreamPrice,DEBTS,statement,entryChecks,titles,money,short,assetIncome,donated,W,fundName} from './life-rules.mjs'
 
 export const lobby=(room,sound)=>waiting(room,sound,JOBS,DREAMS)
 const sel=(k,v)=>k===v?' selected':''
@@ -51,8 +51,40 @@ function board(g,self){
     <div class="isle-labels">${tiles}<span class="start-sign">起点</span></div>
     <div class="map-tools"><button type="button" class="zoom-view" aria-pressed="false">拉近</button></div>
     <div class="dice-cloud"></div><output class="steps" aria-live="polite" hidden></output>
-    </div><div class="chart-key"><span>${LAYERS.plain}</span><span>${LAYERS.rough}</span><span>${LAYERS.fast}</span><span>我的梦想</span></div></section>`
+    </div><nav class="chart-key" aria-label="海域指南">${Object.entries({...LAYERS,dream:'我的梦想'}).map(([id,name])=>btn('route',name,'key-'+id,`data-id="${id}" aria-haspopup="dialog" ${id===self.layer?'aria-current="location"':''}`)).join('')}</nav></section>`
 }
+export function routeGuide(g,p,id){
+  const s=statement(p),d=DREAMS[p.dream],price=dreamPrice(g,p,p.dream)
+  const check=(label,ok,value)=>`<li class="${ok?'met':'pending'}"><i aria-label="${ok?'已满足':'未满足'}">${ok?icon('check',15):''}</i>${label}<b>${value}</b></li>`
+  const here=p.layer===id
+  const heading=(img,text,subtitle)=>title(img,text)+`<div class="route-strip ${id}">${avatar(p.avatar,40)}<div><b>${subtitle}</b><small>${p.out?'已出局':here?'你在这里':'当前位置 · '+LAYERS[p.layer]}</small></div></div>`
+  const back=btn('close','回到棋盘','big gold wide')
+  const tip=(img,name,text)=>`<section>${sprite(img,27)}<div><h3>${name}</h3><p>${text}</p></div></section>`
+  if(id==='plain')return heading('start',LAYERS.plain,'中圈 · 24 格')+'<div class="tips">'+
+    tip('coin','发薪日','经过就能结算月现金流。正好停下，还能选择补充精力。')+
+    tip('invest','机会格','查看牌背上的考察费。优先留意能增加被动收入的资产，副业收入单独计算。')+
+    tip('book','行情与启发','想卖资产选行情，想看看新事件选启发。两种牌免费选一张。')+'</div>'+back
+  if(id==='rough')return heading('flag',LAYERS.rough,'中央通道 · 9 格')+'<div class="tips">'+
+    tip('flag','怎么进入','在奋斗海域正好停在「遭遇风暴」格，下次掷骰就沿中央通道走。路过入口不会进入。')+
+    tip('luck','怎么离开','走到对侧出口就能回到奋斗海域，多出的步数继续走。遇到幸运降临，也可以选奋斗海域的非发薪日格。')+'</div>'+back
+  if(id==='dream'){
+    const done=p.achieved.includes(p.dream)
+    return heading('star',d.name,'自由海域 · 第 '+(MAP.fast.findIndex(t=>t.dream===p.dream)+1)+' 格')+
+      (done?'<p>你已经实现了这个梦想！</p>':`<p>正好停在外圈红点标记的梦想格，就可以实现梦想。${price>d.cost?'已有玩家实现，所需现金已翻倍。':''}</p>
+      <ul class="checklist">${check('现金',p.cash>=price,short(p.cash)+' / '+short(price)+' 元')}${check('精力',p.energy>=d.energy,p.energy+' / '+d.energy)}${check('无银行贷款',!s.loan,short(s.loan)+' 元')}</ul>`)+back
+  }
+  if(here)return heading('chest',LAYERS.fast,'外圈 · 32 格')+'<div class="tips">'+
+    tip('star','实现梦想','停在你的红点格，支付现金和精力。')+
+    tip('social','点亮基金','基金捐赠累计超过 1,000 万元，可争取慈善家称号。')+
+    tip('coin','积累现金','现金超过 1 亿元，可争取创富家称号。60 岁结算时要留在自由海域且没有银行贷款。')+'</div>'+back
+  const checks=entryChecks(p,g.strict)
+  const values=[LAYERS[p.layer],short(s.passive)+' / '+short(s.expense),...(g.strict?[short(s.passive)+' 元']:[]),p.energy+' 点',short(s.loan)+' 元']
+  const count=checks.filter(([,ok])=>ok).length
+  return heading('chest','驶向自由海域',`已满足 ${count} / ${checks.length} 项`)+
+    `<ul class="checklist">${checks.map(([label,ok],i)=>check(label,ok,values[i])).join('')}</ul>
+    <p>${p.out||g.phase==='end'?'本次航行已结束。':count===checks.length?'轮到你时，点「申请驶向自由海域」。':p.layer==='rough'?'先从风暴海域返回奋斗海域。':s.passive<=Math.max(s.expense,g.strict?5000:0)?'按当前支出，每月被动收入还需增加 '+money(Math.floor(Math.max(s.expense,g.strict?5000:0)-s.passive)+1)+' 元。副业收入不计入被动收入。':s.loan?'打开财务管理，先还清银行贷款。':'选择休息来恢复精力。'}</p>`+back
+}
+
 export function tile(g,i){
   const t=SPACES[i],here=g.players.filter(p=>occupied(p,t))
   return `${title(t.icon,t.name)}<div class="context">${LAYERS[t.layer]} · 第 ${t.i+1} 格</div><p class="story">${t.desc}</p>
@@ -118,11 +150,11 @@ function moves(g,p){
 }
 function wallet(r,me){
   const g=r.game,i=g.players.findIndex(p=>p.id===me),p=g.players[i],s=statement(p),d=DREAMS[p.dream],fast=p.layer==='fast'
-  const total=fast?p.cash:s.passive,goal=fast?d.cost:Math.max(g.strict?5000:0,s.expense)
+  const total=fast?p.cash:s.passive,goal=fast?dreamPrice(g,p,p.dream):Math.max(g.strict?5000:0,s.expense)
   const offers=g.offers.filter(o=>o.to===me||o.from===me)
   return `<aside class="paper life-wallet">
-    <div class="turn-box">
-      <div class="subhead">${g.phase==='end'?'推演结束':g.turn===i?'轮到你了':'等待行动'}<span>${g.dice.length?'上次掷出 '+g.dice.join(' + '):'首发骰 '+g.firstRoll}</span></div>
+    <div class="turn-box${g.turn===i&&g.phase!=='end'?' my-turn':''}">
+      <div class="subhead"><b>${g.phase==='end'?'推演结束':g.turn===i?'轮到你了':'等待行动'}</b><span>${g.dice.length?'上次掷出 '+g.dice.join(' + '):'首发骰 '+g.firstRoll}</span></div>
       ${moves(g,p)}
       ${offers.length?btn('bank','精力交易 · '+offers.length+' 条邀请','flat wide offer-dot'):''}
     </div>
@@ -134,8 +166,11 @@ function wallet(r,me){
     </div>
     <div class="wealth">
       <div class="mini-ledger">${rows([['月收入',short(s.income)],['月支出',short(s.expense)],[fast?'项目月收益':'被动收入',short(fast?s.projectIncome:s.passive)],['银行借款',short(s.loan)]])}</div>
-      <div class="progress"><label>${fast?'梦想资金':'自由海域门槛'}<b>${short(total)} ${fast?'/':' / 需超过'} ${short(goal)}</b></label>${useBar(total,Math.max(1,goal))}</div>
-      <div class="dream-name">${sprite('star',20)}<b>${d.name}</b><span>${p.achieved.includes(p.dream)?'已实现':(d.cost/W)+' 万 · '+d.energy+' 精力'}</span></div>
+      <button type="button" class="progress goal-button" data-do="route" data-id="${fast?'dream':'fast'}" aria-haspopup="dialog">
+        <span>${fast?'梦想资金':'自由海域门槛'}<b>${short(total)} ${fast?'/':' / 需超过'} ${short(goal)}</b>${icon('right',14)}</span>
+        ${useBar(total,Math.max(1,fast?goal:goal+1))}
+      </button>
+      <button type="button" class="dream-name" data-do="route" data-id="dream" aria-haspopup="dialog">${sprite('star',20)}<b>${d.name}</b><span>${p.achieved.includes(p.dream)?'已实现':(dreamPrice(g,p,p.dream)/W)+' 万 · '+d.energy+' 精力'}</span></button>
     </div>
     <div class="life-actions">${btn('bank',sprite('chest',22)+'财务管理','flat')}${btn('logs',sprite('book',20)+'日志','flat')}</div>
   </aside>`

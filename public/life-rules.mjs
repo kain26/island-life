@@ -95,6 +95,9 @@ export function statement(p){
   const limit=Math.max(0,Math.floor(net/100)*1000)
   return {salary,spouse,side,passive,loan,interest,costs,trustIncome,projectIncome,income,expense,net,limit}
 }
+export function dreamPrice(g,p,id){
+  return DREAMS[id].cost*(g.players.some(q=>q!==p&&q.achieved.includes(id))?2:1)
+}
 export function entryChecks(p,strict){
   const s=statement(p)
   return [['处于奋斗海域',p.layer==='plain'],['被动收入超过月支出',s.passive>s.expense],
