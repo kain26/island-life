@@ -1,10 +1,11 @@
+import {edition} from './decks.mjs'
 // Fixed examples carry sample=true. Remaining content is original island material.
 // Each unique id exists either in the shared draw pile or with a player.
 const holding=(id,name,cost,income,energy,mortgage=0,sample=false)=>({id,name,cost,income,energy,mortgage,sample})
 const stock=(id,price,sample=false)=>({id,name:'K01 交易日',effect:'stock',price,group:true,sample})
 const lesson=(id,name,effect,cost,energy,desc,group=false,sample=false)=>({id,name,effect,cost,energy,desc,group,sample})
 const risk=(id,name,effect,desc,group=false,sample=false)=>({id,name,effect,desc,group,sample})
-export const packs={
+const legacy={
   side:[
     holding('P01','摄影工作室',5000,3000,3,0,true),
     holding('P02','灯塔导览',1000,1600,2),holding('P03','港口翻译',2000,2200,2),
@@ -74,6 +75,8 @@ export const packs={
     {id:'B06',name:'糕点师',salary:8000,expense:3000,energy:4}
   ]
 }
-export const catalog=Object.fromEntries(Object.entries(packs).flatMap(([deck,list])=>list.map(c=>[c.id,{...c,deck}])))
-export const costs={finance:100,side:100,business:500,house:500}
+export const catalog=Object.fromEntries(Object.entries(legacy).flatMap(([deck,list])=>list.map(c=>[c.id,{...c,deck}])))
+export const packs=Object.fromEntries(Object.keys(legacy).map(k=>[k,edition.filter(c=>c.deck===k)]))
+for(const card of edition)catalog[card.id]=card
+export const costs={finance:200,side:200,business:200,house:200}
 export const categories={finance:'金融',side:'副业',business:'企业',house:'地产',market:'行情',risk:'逆流',see:'觉察',project:'项目',partner:'相亲'}

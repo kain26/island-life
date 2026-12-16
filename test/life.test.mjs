@@ -24,15 +24,17 @@ test('首发、三次核对失败、初始存款和月度领取相互独立',()=
   assert.equal(g.players[1].cash,12300)
   assert.equal(g.turn,0)
   move(g,5)
+  assert.equal(g.event.kind,'reveal')
+  pick(g,'side')
   pick(g,'claim',2800)
-  assert.equal(g.event.kind,'chance')
-  assert.equal(g.players[0].cash,12800)
+  assert.equal(g.event.kind,'card')
+  assert.equal(g.players[0].cash,12600)
 })
 test('经过与停留有别。银金翅膀叠加，补充始终只有一骰',()=>{
   const g=table(),p=g.players[0]
   p.gold=true;p.silver=1
   assert.deepEqual(diceOptions(p),[1,2,3,4])
-  pick(g,'dice4',undefined,1)
+  pick(g,'dice4',undefined,1);pick(g,'reveal')
   assert.equal(p.silver,0)
   pick(g,'claim',2800)
   pick(g,'recharge',undefined,6)
@@ -59,13 +61,13 @@ test('负债阈值、还款与按千取整。账户原有债务不阻挡顺流',
 test('逆流入口抽风险，反向穿行，恩典不能选择结算日',()=>{
   const g=table(),p=g.players[0]
   g.decks.risk=['R06']
-  move(g,6);pick(g,'claim',2800)
+  move(g,6);pick(g,'reveal');pick(g,'claim',2800)
   assert.equal(g.event.id,'R06')
   pick(g,'ok')
   assert.equal(p.pos,-1)
   assert.equal(p.layer,'rough')
   pick(g,'rest')
-  move(g,5)
+  move(g,5);pick(g,'reveal')
   assert.equal(g.event.kind,'grace')
   assert.throws(()=>pick(g,'plain4'))
   pick(g,'plain3')
@@ -111,7 +113,7 @@ test('精力透支恰好两点仍可行动，低于下限出局，末人出局�
   assert.equal(p.out,true)
   g.players[1].energy=-2
   g.players[1].pos=15
-  move(g);pick(g,'ok')
+  move(g);pick(g,'reveal');pick(g,'ok')
   assert.equal(g.phase,'end')
 })
 test('副业可随时退出，金融牌归底，交易只按整手',()=>{
@@ -230,4 +232,25 @@ test('售水机按台数合并入账，转让费只收一次，稽查与房产�
   pick(g,'buy')
   assert.equal(p.energy,1)
   assert.equal(p.assets.at(-1).mortgage,470000)
+})
+
+test('274 张新牌，未点牌不扣款，机会收费一次，行情只抽行情',()=>{
+  const g=table(),p=g.players[0]
+  assert.equal(new Set(Object.values(g.decks).flat()).size,274)
+  const first=g.decks.business[0],cash=p.cash
+  move(g)
+  assert.equal(g.decks.business[0],first)
+  assert.equal(p.cash,cash)
+  assert.throws(()=>pick(g,'market'))
+  pick(g,'business')
+  assert.equal(g.event.id,first)
+  assert.equal(p.cash,cash-200)
+  assert.throws(()=>pick(g,'business'))
+  const h=table(),id=h.decks.market[0]
+  move(h,2)
+  assert.equal(decision(h).deck,'market')
+  assert.equal(h.decks.market[0],id)
+  pick(h,'reveal')
+  assert.equal(h.event.id,id)
+  assert.equal(h.players[0].cash,cash)
 })

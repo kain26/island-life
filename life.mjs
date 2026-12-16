@@ -1,3 +1,4 @@
+import {options,exchange,payout} from './exchange.mjs'
 import {randomInt} from 'node:crypto'
 import {JOBS,DREAMS,MAP,SPACES,statement,short,money,fastBase,eligible,step,ageAt,W,diceOptions,titles,DEBTS,fundName} from './public/life-rules.mjs'
 import {catalog,packs,costs,categories} from './cards.mjs'
@@ -124,7 +125,8 @@ function settlePosition(g,p,layer,pos,exit=false){
     p.entry=pos
     p.pos=pos===6?-1:9
     draw(g,'risk')
-  }else if(t.kind==='marry'&&!p.partner)draw(g,'partner')
+  }else if(t.kind==='news')draw(g,'market')
+  else if(t.kind==='marry'&&!p.partner)draw(g,'partner')
   else if(t.kind==='see'||t.kind==='risk')draw(g,t.kind)
   else if(t.kind==='draw')draw(g,'project')
   else if(t.kind==='lose'&&p.lost)log(g,p.name+' 已在求职中，无需再次结算失业。')
@@ -145,7 +147,8 @@ function travel(g,p,n){
     if(t.kind==='trust'||(t.kind==='fund'&&p.funds[p.pos]))g.todo.push({kind:t.kind,who,pos:p.pos})
     if(i===n-1){
       log(g,`${p.name} 掷出 ${g.dice.join(' + ')}，抵达${s.exit?'平流出口':t.name}。`)
-      g.todo.push({kind:'land',who,layer:p.layer,pos:p.pos,exit:!!s.exit})
+      const stop={kind:'land',who,layer:p.layer,pos:p.pos,exit:!!s.exit}
+      g.todo.unshift({kind:'reveal',who,stop})
     }
   }
 }
@@ -196,6 +199,7 @@ function advance(g){
     g.turn=e.who
     const p=current(g)
     if(p.out){if(e.kind==='card')discard(g,e.id);continue}
+    if(e.kind==='deck'){draw(g,e.deck);continue}
     if(e.kind==='land'){settlePosition(g,p,e.layer,e.pos,e.exit);continue}
     if(e.kind==='receive'){
       const amount=statement(p).net
@@ -219,13 +223,13 @@ function advance(g){
 }
 const range=(min,max,step=1,unit='元')=>({min,max,step,unit})
 const usable=(p,target)=>target&&!target.out&&target!==p
-function remainingShares(p){return p.stocks.reduce((n,a)=>n+a.qty,0)}
+function remainingShares(p,symbol='K01'){return p.stocks.filter(l=>(l.symbol||'K01')===symbol).reduce((n,a)=>n+a.qty,0)}
 function dreamPrice(g,p,id){
   return DREAMS[id].cost*(g.players.some(q=>q!==p&&q.achieved.includes(id))?2:1)
 }
 function problemCount(p) {
   const s=statement(p)
-  return Number(p.debts.some(n=>n<0))+Number(s.net!==s.income-s.expense)+Number(p.assets.some(a=>!catalog[a.id]||catalog[a.id].income*(a.units||1)!==a.income))
+  return Number(p.debts.some(n=>n<0))+Number(s.net!==s.income-s.expense)+Number(p.assets.some(a=>!catalog[a.id]||!Number.isFinite(a.income)))
 }
 const receivable=(p,c)=>!['gold','manager','insurance','advisor','trader'].includes(c.effect)||!p[c.effect]
 export function decision(g){
@@ -241,6 +245,17 @@ export function decision(g){
   const opt=(k,label,n,en=0,detail='')=>add(k,label,detail||`花费 ${short(n)} 元`,spend(n,en))
   const ack=(msg='确认')=>add('ok',msg)
   switch(e.kind){
+    case 'reveal':{
+      const t=MAP[e.stop.layer][e.stop.pos]
+      const kind=e.stop.exit?'exit':t.kind
+      d.deck=({gate:'risk',marry:p.partner?'marry':'partner',news:'market',draw:'project'})[kind]||kind
+      show(e.stop.exit?'返回平流':t.name,'点击牌背抽牌')
+      if(kind==='chance'){
+        for(const [deck,price] of Object.entries(costs))opt(deck,categories[deck],price)
+        skip('放弃机会')
+      }else add('reveal','点击抽牌')
+      break
+    }
     case 'roll':
       if(eligible(p,g.strict))add('enter','申请进入顺流','立即领取 '+short(fastBase(p))+' 元')
       for(const n of diceOptions(p))add('dice'+n,`掷 ${n} 粒骰子`,n>=3?'消耗一枚银翅膀':'按点数前进')
@@ -323,9 +338,15 @@ export function decision(g){
       purchase(d,p,catalog[e.id],add,e.price);skip('谢绝，退回原玩家');break
     case 'card':{
       const c=catalog[e.id]
+      d.deck=c.deck
+      d.review=c.review
       d.sample=!!c.sample
-      d.category=categories[c.deck]+' · '+c.id
+      d.category=categories[c.deck]+' · '+(c.code||c.id)
       show(c.name,c.desc||'')
+      if(options(c,p,add)){
+        if(c.effect==='special'||c.quote||c.prices||['M08','M22'].includes(c.code))skip('放弃')
+        break
+      }
       if(c.deck==='partner'){
         d.text=`每月工资 ${money(c.salary)} 元，生活支出 ${money(c.expense)} 元，精力 +${c.energy}。`
         ack('登记婚配');break
@@ -334,8 +355,8 @@ export function decision(g){
       if(c.deck==='see'){
         add('learn','接受觉察',`费用 ${short(c.cost)} 元 · 精力 ${sign(-c.energy)}`,receivable(p,c)?spend(c.cost,c.energy):'已经拥有')
       }else if(c.effect==='stock'){
-        const max=Math.floor(p.cash/(100*c.price))*100,own=remainingShares(p)
-        d.text=`每股 ${c.price} 元。持有 ${money(own)} 股，按 100 股的整数倍交易。全桌依次选择。历史价格 5–30 元。`
+        const max=Math.floor(p.cash/(100*c.price))*100,own=remainingShares(p,c.symbol)
+        d.text=`每股 ${c.price} 元。持有 ${money(own)} 股，按 100 股的整数倍交易。全桌依次选择。历史价格 ${c.history||'5–30'} 元。`
         add('buyStock','买入','扣 1 精力',spend(100*c.price,1),range(100,max,100,'股'))
         add('sellStock','卖出','不扣精力',own?'':'没有持股',range(100,own,100,'股'))
       }else if(c.effect==='sale'){
@@ -356,6 +377,12 @@ export function decision(g){
 }
 function saleValue(c,a){return Math.round((a.cost+a.mortgage)*c.factor)-a.mortgage}
 function purchase(d,p,c,add,price=0){
+  if(c.unit){
+    const max=Math.floor((p.cash-price)/c.cost)
+    d.text+=` 每份 ${money(c.cost)} 元，月收入 ${money(c.income)} 元。`
+    add('buy','购买',c.code==='G01'?'每份 100 克':'按份购买',max<1?'现金不足':'',range(1,max,1,'份'))
+    return
+  }
   if(c.units){
     const max=Math.min(c.units,Math.floor((p.cash-price)/c.cost),Math.floor((p.energy+2)/c.energy))
     d.text+=` 每台 ${money(c.cost)} 元，月被动收入 +${money(c.income)} 元，消耗 ${c.energy} 精力。限购 ${c.units} 台。`
@@ -384,11 +411,17 @@ function applyRisk(g,p,c){
   if(!applies){log(g,p.name+' 不受影响。');discard(g,c.id)}
   else p.perks.push({id:c.id,name:c.name})
 }
-function executeCard(g,p,e,k,n){
+function executeCard(g,p,e,k,n,die){
   const c=catalog[e.id]
   if(k==='skip'){
     if(e.kind==='trade')g.todo.unshift({kind:'card',id:e.id,who:e.seller})
     else discard(g,e.id)
+    return
+  }
+  if(['market','read','special'].includes(c.effect)){
+    const roll=exchange(c,p,k,n,die,(a,v)=>sell(g,p,a,v))
+    if(roll)log(g,p.name+' 掷出 '+roll+' 点')
+    discard(g,c.id)
     return
   }
   if(k.startsWith('trade')){
@@ -396,12 +429,17 @@ function executeCard(g,p,e,k,n){
   }else if(k==='buy'){
     const price=e.price||0
     if(price)g.players[e.seller].cash+=price
-    const units=c.units?n:1
+    const units=c.units||c.unit?n:1
     p.cash-=c.cost*units+price
     p.energy-=c.energy*units
-    const asset={id:c.id,kind:c.deck,cost:c.cost*units,income:c.income*units,energy:c.energy*units,
-      mortgage:c.mortgage*units,units,name:c.units?c.name+' × '+units:c.name}
-    if(c.deck==='project')p.projects.push(asset)
+    const asset={id:c.id,code:c.code,layout:c.layout,kind:c.deck,cost:c.cost*units,income:c.income*units,energy:c.energy*units,
+      mortgage:c.mortgage*units,units,name:c.units||c.unit?c.name+' × '+units:c.name}
+    if(c.bet){
+      const roll=die(),amount=payout(c,roll)
+      log(g,p.name+' 掷出 '+roll+' 点，项目回款 '+money(amount))
+      p.cash+=amount
+      discard(g,c.id)
+    }else if(c.deck==='project')p.projects.push(asset)
     else p.assets.push(asset)
     if(c.deck==='finance')discard(g,c.id)
   }else if(k==='learn'){
@@ -411,17 +449,17 @@ function executeCard(g,p,e,k,n){
     else if(c.effect!=='rest')p[c.effect]=true
     p.perks.push({id:c.id,name:c.name})
   }else if(k==='buyStock'){
-    p.stocks.push({qty:n,price:c.price})
+    p.stocks.push({symbol:c.symbol||'K01',qty:n,price:c.price})
     p.cash-=n*c.price
     p.energy--
   }else if(k==='sellStock'){
     let qty=n
     while(qty){
-      const lot=p.stocks[0],sold=Math.min(lot.qty,qty)
+      const lot=p.stocks.find(l=>(l.symbol||'K01')===(c.symbol||'K01')),sold=Math.min(lot.qty,qty)
       p.cash+=sold*c.price+(p.trader?Math.max(0,c.price-lot.price)*sold*.2:0)
       qty-=sold
       lot.qty-=sold
-      if(!lot.qty)p.stocks.shift()
+      if(!lot.qty)p.stocks.splice(p.stocks.indexOf(lot),1)
     }
   }else if(k.startsWith('sale')){
     const a=p.assets[Number(k.slice(4))]
@@ -447,7 +485,18 @@ export function actLife(g,a,die=d6){
   }
   const before=p.cash,energy=p.energy
   let label=(e.id?catalog[e.id].name+' · ':'')+choice.label
-  if(e.kind==='card'||e.kind==='trade')executeCard(g,p,e,k,n)
+  if(e.kind==='card'||e.kind==='trade')executeCard(g,p,e,k,n,die)
+  else if(e.kind==='reveal'){
+    const t=MAP[e.stop.layer][e.stop.pos]
+    if(t.kind==='chance'){
+      if(k!=='skip'){
+        p.cash-=costs[k]
+        label='抽取'+categories[k]+'牌'
+        g.todo.push({kind:'deck',deck:k,who:g.turn})
+      }
+    }else if(['news','project'].includes(t.kind))g.todo.push({kind:'deck',deck:t.kind==='news'?'market':'project',who:g.turn})
+    else g.todo.push(e.stop)
+  }
   else if(k==='enter'){
     p.base=fastBase(p)
     p.layer='fast';p.pos=0;p.cash+=statement(p).net
@@ -625,7 +674,8 @@ export function lifeBot(g){
   const keys=list.map(x=>x.key)
   const prefer=(...order)=>order.find(k=>keys.includes(k))
   let k
-  if(d.kind==='roll'){
+  if(d.kind==='reveal')k=prefer('reveal','side','skip')
+  else if(d.kind==='roll'){
     if(s.loan>=1000&&p.cash>=1000)return {type:'money',cmd:'repay',amount:Math.floor(Math.min(s.loan,p.cash)/1000)*1000}
     k=prefer('enter',p.energy<=1?'rest':'',p.energy>=8?'search':'',p.energy>=8?'partnerSearch':'','dice4','dice3','dice2','dice1')
   }else if(d.kind==='pay')return pick('claim',s.net)
@@ -638,9 +688,9 @@ export function lifeBot(g){
     if(c.cost&&p.cash<c.cost&&p.cash+s.limit>=c.cost&&c.deck==='business'&&c.energy<p.energy&&d.kind==='card'){
       return {type:'money',cmd:'borrow',amount:Math.ceil((c.cost-p.cash)/1000)*1000}
     }
-    k=prefer('ok','sellStock',p.energy>1||c.energy<0?'buy':'',p.energy>=2||c.energy<0?'learn':'','skip')
+    k=prefer('ok','apply','sellStock',p.energy>1||c.energy<0?'buy':'',p.energy>=2||c.energy<0?'learn':'','skip')
   }else if(d.kind==='dream') k=p.dream===MAP.fast[g.event.pos].dream?prefer('dream','skip'):'skip'
-  else k=prefer('return','project','ok','enter','recharge','marry','give','fund')
+  else k=prefer('apply','return','project','ok','enter','recharge','marry','give','fund')
   const c=list.find(x=>x.key===k)??list[0]
   return pick(c.key,c.input?.min)
 }
