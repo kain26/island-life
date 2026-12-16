@@ -20,4 +20,13 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run assets
-      - run: npx wrangler deploy --dry-run
+      - run: npx wrangler deploy --dry-run --outdir release
+      - run: mv .cf-assets release/static
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          name: island
+          path: |
+            release/worker.js
+            release/static
+          retention-days: 7
