@@ -1,4 +1,5 @@
 import * as T from './engine/three.module.min.js'
+import {diceTray} from './dice.mjs'
 import {terrain} from './archipelago.mjs'
 import {figurine,silks} from './miniatures.mjs'
 import {clamp} from './route.mjs'
@@ -12,6 +13,7 @@ export function scene(canvas,players){
   world.add(new T.HemisphereLight(0xfffafa,0xafcbff,1.74),key)
   const matte=new T.MeshLambertMaterial({vertexColors:true})
   const porcelain=new T.MeshPhongMaterial({vertexColors:true,shininess:28,specular:0x27202a})
+  const dice=diceTray(porcelain)
   const sail=terrain(world,matte)
   const mesh=(geo,color,opacity=1)=>{
     const m=new T.Mesh(geo,new T.MeshBasicMaterial({color,transparent:opacity<1,opacity,depthWrite:opacity===1}))
@@ -81,16 +83,17 @@ export function scene(canvas,players){
       if(!d.visible)return
       const {point,age,final}=impact
       const a=clamp(age*(1+i%5*.095)),theta=i*2.4
-      const radius=(1-(1-a)**2)*(final?6.4:3.6)
+      const radius=1.78+(1-(1-a)**2)*(final?5.1:2.3)
       d.position.set(point.x+radius*Math.cos(theta),point.y+.12+4*a*(1-a)*(1+i%4)*(final?1.94:.76),point.z+radius*Math.sin(theta))
       d.rotation.set(2*a,theta,4*a)
-      d.scale.setScalar((1-a)*(final?.86:.47))
+      d.scale.setScalar((1-a)*(final?.57:.38))
     })
     renderer.render(world,camera)
+    if(frame.toss)dice.draw(renderer,w,h,frame.toss)
   }
   return {draw,dispose(){
     const assets=new Set()
-    world.traverse(o=>{if(o.isMesh){assets.add(o.geometry);assets.add(o.material)}})
+    for(const layer of [world,dice.tray])layer.traverse(o=>{if(o.isMesh){assets.add(o.geometry);assets.add(o.material)}})
     assets.forEach(a=>a.dispose())
     renderer.dispose()
   }}

@@ -56,7 +56,7 @@ export function atTime(stops,ms){
   const x=mix(from.x,to.x,u),z=mix(from.z,to.z,u),y=mix(from.y,to.y,u)
   const landed=index+Number(flight>=1)
   const since=t-(landed-.15)*HOP
-  const focus=ease((ms-240)/490)*(1-ease((t-n*HOP-210)/(LAND-210)))
+  const focus=ease((ms-390)/590)*(1-ease((t-n*HOP-210)/(LAND-210)))
   return {x,y,z,lift,squat,landed,since,focus,index,phase,from,to,
     size:mix(from.size||1,to.size||1,u),yaw:Math.atan2(to.x-from.x,to.z-from.z)}
 }

@@ -52,6 +52,10 @@ select{border:2px solid #bc9c6a;border-radius:8px;padding:8px;background:#fffef6
 .space b{white-space:nowrap;font-weight:900}
 .space.marked i{position:absolute;right:.2cqw;top:.3cqw;background:#ef3826;width:1.3cqw;border:.24cqw solid white;aspect-ratio:1;border-radius:50%}
 .space.occupied>*{visibility:hidden}
+.space.above-dock svg{display:none}
+.space.above-dock b{translate:0 -1.43cqw}
+.sea-board.tossing:not(.fallback) .isle-labels{mask-image:radial-gradient(ellipse var(--dice-area) 24% at 50% 49%,transparent 70%,#000)}
+.space.traversed.above-dock:before{translate:0 -1.5cqw;scale:.78}
 .space:not(.occupied):is(:hover,:focus-visible){outline:.32cqw solid white;background:#fff6}
 .space.traversed:before{content:attr(data-number);font-size:2.2cqw;position:absolute;background:#286d66;color:white;line-height:3.6cqw;width:3.6cqw;border-radius:50%;box-shadow:0 0 0 .28cqw white}
 .space.traversed>*{visibility:hidden}
@@ -66,7 +70,7 @@ select{border:2px solid #bc9c6a;border-radius:8px;padding:8px;background:#fffef6
 .in-transit .turn-box:after{content:'正在移动…';display:block;text-align:center;padding:18px}
 .in-transit .life-actions{pointer-events:none;opacity:.45}
 .dice-cloud{display:none;position:absolute;z-index:4;pointer-events:none;inset:0;align-items:center;justify-content:center;gap:1cqw;background:#07375036}
-.dice-cloud.show{display:flex;animation:vanish .68s forwards}
+.fallback .dice-cloud.show{display:flex;animation:vanish .9s forwards}
 @keyframes vanish{0%,81%{opacity:1}100%{opacity:0}}
 .fallback .space{background:#ffe9a8;box-shadow:0 .48cqw #91512c}
 .fallback .space.fast{background:#bcfffb;box-shadow:0 .48cqw #22658b}

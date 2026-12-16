@@ -82,16 +82,17 @@ function island(root,id,initial){
   function travel(g,complete){
     const route=journey(g)
     const total=journeyMs(g.path.length)
-    const remaining=Math.min(g.motionMs,total)
+    const remaining=Math.max(1,Math.min(g.motionMs,total))
     // A late observer can still see every hop. Reconnects near the end
     // resume in place instead of replaying several seconds of history.
     const skip=total-remaining>1100?total-remaining:0
-    motion={...route,complete,remaining,skip,started:performance.now(),total,count:-1}
+    motion={...route,dice:g.dice,complete,remaining,skip,started:performance.now(),total,count:-1}
     if(skip<TOSS&&!reduce.matches){
       cloud.innerHTML=g.dice.map(die).join('')
       cloud.classList.add('show')
       sfx('roll')
     }
+    root.style.setProperty('--dice-area',(11+g.dice.length*14)+'%')
     status.hidden=false
     paint(performance.now())
   }
@@ -101,12 +102,13 @@ function island(root,id,initial){
     lastTime=now
     const still=reduce.matches
     const t=still?0:now
-    let turn=game.turn,impact,focus=closeup?1:0,follow
+    let turn=game.turn,impact,toss,focus=closeup?1:0,follow
     let positions=party,next='',traversed=[]
     if(motion){
       const m=motion,elapsed=now-m.started
       const ms=m.skip+clamp(elapsed/m.remaining)*(m.total-m.skip)
       turn=m.who
+      if(!still&&ms<TOSS)toss={dice:m.dice,time:ms/TOSS}
       const f=atTime(m.stops,ms)
       const final=f.landed===m.stops.length-1
       const a=still?{...m.stops[f.landed],size:m.stops[f.landed].size||1}:f
@@ -137,6 +139,7 @@ function island(root,id,initial){
         return
       }
     }
+    root.classList.toggle('tossing',!!toss)
     const pieces=positions.map((a,i)=>a&&({
       lift:0,squat:0,index:0,yaw:.25*Math.sin(i+1),...a
     }))
@@ -168,18 +171,22 @@ function island(root,id,initial){
         if(dx<2.04*a.size+1.86&&dy>-(top*view.cos+2.44)&&dy<1.76)occupied.add(n.key)
       }
     }
-    const key=[[...occupied],next,traversed].join('|')
+    const key=[[...occupied],next,traversed,!!motion,!!pieces.find(a=>a?.key==='plain1')].join('|')
     if(key!==lastStep){
       lastStep=key
       nodes.forEach((n,i)=>{
         const clear=!occupied.has(n.key)
-        cells[i].classList.toggle('occupied',!clear)
+        // The starting dock is wide. Leave the first stop legible above it.
+        const aboveDock=n.key==='plain1'&&!clear&&!pieces.some(a=>a?.key==='plain1')&&(!motion||traversed.includes(n.key))
+        cells[i].classList.toggle('above-dock',aboveDock)
+        cells[i].classList.toggle('occupied',!clear&&!aboveDock)
         cells[i].classList.toggle('next',clear&&n.key===next)
-        if(clear&&traversed.includes(n.key))cells[i].dataset.number=1+traversed.lastIndexOf(n.key)
-        cells[i].classList.toggle('traversed',clear&&traversed.includes(n.key))
+        const numbered=(clear||aboveDock)&&traversed.includes(n.key)
+        if(numbered)cells[i].dataset.number=1+traversed.lastIndexOf(n.key)
+        cells[i].classList.toggle('traversed',numbered)
       })
     }
-    if(model)model.draw({w,h,t,view,pieces,turn,impact})
+    if(model)model.draw({w,h,t,view,pieces,turn,impact,toss})
     else fallback.forEach((el,i)=>{
       const a=pieces[i]
       el.hidden=!a
