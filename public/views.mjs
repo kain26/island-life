@@ -16,20 +16,25 @@ const tool = (sound,inGame=false)=>`<nav class="tools" aria-label="游戏工具"
 const title = (symbol,heading) => `<div class="heading">${sprite(symbol,32)}<h2 id="dialog-title">${heading}</h2>${ib('close','关闭')}</div>`
 const useBar = (v,t)=>`<div class="meter"><i style="width:${Math.min(100,Math.max(0,v/t*100))}%"></i></div>`
 const mask = (n,size=28) => sprite(n,size)
-export function home(sound,recent) {
+export const companions=['橘猫','白兔','小熊','青蛙','噜噜','噜妹','小马']
+export function home(sound,recent,selected) {
   const menu = (id,img,label,mod='')=>btn(id,`${sprite(img,37)}<span>${label}</span><i></i>`, 'big menu-btn '+mod)
   return `<div class="home">
     ${tool(sound)}
     <div class="launch">
        <div class="title-art">${decoration}<h1>${logo}</h1>${banner}</div>
        <div class="actions">
+        <div class="pier" role="group" aria-label="选择出海伙伴">
+          <output aria-live="polite">${selected==null?'选个伙伴一起出海':companions[selected]+' 已上船！'}</output>
+          ${companions.map((name,i)=>btn('companion',avatar(i,52),'mate',`data-i="${i}" aria-label="选择${name}" aria-pressed="${selected===i}" title="${name}"`)).join('')}
+        </div>
         ${menu('create','flag','创建房间','gold')}
         ${menu('join','door','加入房间')}
         ${menu('solo','bot','单人练习')}
         ${recent?btn('resume',icon('retry',18)+' 继续上局 · '+esc(recent.code),'resume'):''}
        </div>
     </div>
-    <div class="home-info">${icon('users',19)} 2–6 人联机 <i></i> 20 岁到 60 岁</div>
+    <div class="home-info">${icon('users',19)} 2–6 人联机 <i></i> 从 20 岁玩到 60 岁</div>
     <div class="water" aria-hidden="true">${[28,64,37,59,72,38,63,52,32].map((x,i)=>`<i class="flash" style="left:${x}%;top:${i*4+56}%;animation-delay:-${i*.7}s"></i>`).join('')}</div>
   </div>`
 }
@@ -65,14 +70,15 @@ export function lobby({room:r,me},sound,jobs=JOBS,dreams=DREAMS) {
     <div class="seat-info"><strong>${esc(s.name)}${s.id===me?'（我）':''}</strong><small>${jobs[s.job].name} · ${dreams[s.dream].name}</small></div>
     <span class="tag">${!s.online?'离线':s.bot?'电脑':s.id===r.host?'房主':'在线'}</span>
     ${s.id===me?ib('update','修改角色','edit'):host?btn('kick',icon('close'),'square',`title="移除玩家" aria-label="移除玩家" data-id="${s.id}"`):''}
-  </div>`:`<div class="seat empty">${icon('users',28)} 等待好友加入${host?btn('bot',icon('add',15)+'电脑玩家','flat'):''}</div>`
+  </div>`:''
   return `<div class="lobby">${tool(sound,true)}
   <section class="paper">
   <div class="heading">${sprite('flag',32)}<h2>${r.solo?'练习准备':'好友房间'}</h2><b>${r.seats.length} / ${count} 人</b></div>
-  ${!r.solo?`<div class="invite"><div>房间号 <strong>${r.code}</strong></div>${btn('copy',icon('link',17)+'复制邀请链接','flat')}</div>`:''}
-  ${r.settings?`<div class="lobby-settings">${r.settings.duration} 分钟 · ${r.settings.strict?"严格门槛":"标准门槛"} · 六十岁结算</div>`:""}<div class="seats">${Array.from({length:count},(_,i)=>spot(r.seats[i],i)).join('')}</div>
+  ${!r.solo?`<div class="invite"><div>${sprite("start",32)}<span>房间号<strong>${r.code}</strong></span></div>${btn('copy',icon('link',17)+'邀请好友','flat','title="复制邀请链接"')}</div>`:''}
+  ${r.settings?`<div class="lobby-settings">${r.settings.duration} 分钟 · ${r.settings.strict?"严格门槛":"标准门槛"} · 六十岁结算</div>`:""}<div class="seats">${r.seats.map(spot).join('')}</div>
+  ${r.seats.length<count?`<div class="boarding">${icon('users',21)}还有 ${count-r.seats.length} 个空位${host?btn('bot',sprite('bot',23)+'添加电脑','flat'):''}</div>`:''}
   ${host?btn('start',sprite('dice',28)+'开始游戏','big gold wide',r.seats.length<2?'disabled':''):'<p class="waiting">等待房主开始游戏…</p>'}
-  <p class="caption">${r.solo?'可修改角色再来一局':host?'至少 2 人开局，可添加电脑玩家。开局后不能加入。':'点铅笔可修改自己的角色。'}</p>
+  <p class="caption">${r.solo?'可修改角色再来一局':host?(r.seats.length<2?'邀请一位好友或添加电脑，就能开局。':'开局后不能加入，等好友到齐再出发。'):'点铅笔可修改自己的角色。'}</p>
   </section></div>`
 }
 export const helpView = ()=>`${title('book','玩法说明')}<div class="tips">${RULES.map((item,i)=>`<section>${sprite(['dice','work','social','coin','ledger','star','chest'][i],27)}<div><h3>${item.name}</h3><p>${item.desc}</p></div></section>`).join('')}</div>${btn('close','知道了','big gold wide')}`

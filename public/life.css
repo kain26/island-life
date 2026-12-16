@@ -266,3 +266,33 @@ dialog.event.turn-card[open]{animation:unseal .48s cubic-bezier(.18,.78,.22,1);t
 .nickname input{flex:1;min-width:0}
 .nickname .flat{gap:4px;color:#00799d;padding:8px 2px}
 @media(max-width:540px){.life-form .identity{flex-wrap:wrap}.life-form .identity .field{flex-basis:100%}}
+
+/* Boarding pass */
+.sailing-settings{border-block:1px dashed #d9bd87;margin:14px 0 4px;font-size:14px}
+.sailing-settings summary{display:flex;align-items:center;gap:6px;padding:13px 0;cursor:pointer}
+.sailing-settings summary::-webkit-details-marker{display:none}
+.sailing-settings summary small{margin:0 0 0 auto;font-size:12px;text-align:right;color:#136482}
+.sailing-settings[open] summary svg{rotate:90deg}
+.sailing-settings[open]{padding-bottom:12px}
+.sailing-settings .selects{margin-top:0}
+.life-form .career-summary{background:#e2f5ec;border:1px solid #a3d4c5}
+.life-form .career-summary p{color:#095e5e}
+.life-form .target-summary{border:none;background:#ffecb5;border-radius:10px;padding-inline:10px;margin-top:7px}
+.life-form .faces .picked{border-color:#17567a;background:#ffda64;box-shadow:0 3px #d48532}
+.lobby .invite{position:relative;color:white;background:#10608a;border:2px solid #163e61;box-shadow:inset 0 3px #49a8b8;padding:15px 14px;border-radius:14px}
+.lobby .invite>div{display:flex;align-items:center;gap:12px;font-size:12px;color:#baefff}
+.lobby .invite strong{display:block;letter-spacing:.1em;font-size:26px;color:#fff7cd;margin:2px 0 0;line-height:1.1}
+.lobby .invite .flat{background:#ffdf77;color:#553611;font-size:14px;border-radius:8px;box-shadow:0 3px #cd8028;padding:10px 12px}
+.lobby .room-bar{margin-top:15px}
+.lobby .room-bar button{flex:1}
+.lobby .seat small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.boarding{margin-top:9px;display:flex;align-items:center;gap:6px;border:2px dashed var(--line);border-radius:11px;padding:9px 12px;color:#79542d;font-size:14px}
+.boarding button{margin-left:auto}
+.lobby .paper:has(.lobby-settings) .seat{height:auto;min-height:58px;padding-block:6px}
+@media(max-width:420px){
+  .lobby .invite{padding:12px 9px}
+  .lobby .invite strong{font-size:22px}
+  .lobby .invite>div{gap:6px}
+  .lobby .invite .flat{padding:9px;font-size:13px}
+  .sailing-settings summary small{font-size:11px}
+}

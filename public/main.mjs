@@ -18,7 +18,7 @@ function save(store,key,value) {
   } catch { /* Storage is optional during a live game. */ }
 }
 let state, credentials, busy=false, polling=false, muted=true, stale=false
-let draft, mode, pendingId, pendingTimer, lastModal, lanOrigin
+let companion, draft, mode, pendingId, pendingTimer, lastModal, lanOrigin
 function toast(message,ms=2600) {
   clearTimeout(pendingTimer)
   note.textContent=message
@@ -70,7 +70,7 @@ async function copyInvite() {
 function render() {
   document.body.classList.toggle('playing',!!state?.room.game)
   const views=state?.room.settings?L:V
-  app.innerHTML=!state?V.home(!muted,read('localStorage',key)):state.room.game?views.play(state,!muted):views.lobby(state,!muted)
+  app.innerHTML=!state?V.home(!muted,read('localStorage',key),companion):state.room.game?views.play(state,!muted):views.lobby(state,!muted)
   mountSocial()
   mountMap(state)
   updateClock()
@@ -268,6 +268,7 @@ function setup(type,code='') {
   const person=type==='update'?state.room.seats.find(s=>s.id===state.me):read('localStorage',profileKey)
   draft=person?{name:person.name,avatar:person.avatar,job:person.job,dream:person.dream}:
     {name:randomNickname(),avatar:type==='join'?1:0,job:0,dream:0}
+  if(type!=='update'&&companion!=null)draft.avatar=companion
   if(type==='update'&&!state.room.settings)openModal('setup',V.profileView(type,draft,code))
   else openModal('setup',L.setup(type,draft,code))
   if(type==='join'&&!code)$('#player-form [name=code]').focus()
@@ -286,6 +287,7 @@ function preview(){
   draft.job=Number(f.job.value)
   draft.dream=Number(f.dream.value)
   $('#start-preview').innerHTML=L.preview(draft.job,draft.dream)
+  if(f.strict)$('#settings-preview').textContent=f.duration.value+' 分钟 · '+(f.strict.value==='1'?'严格门槛':'标准门槛')+' · '+(f.fee.value==='200'?'统一 200 元':'100 / 500 元')
   if(f.strict)$('#gate-help').textContent=f.strict.value==='1'?'在标准条件上，还要求被动收入超过 5,000 元。':'在奋斗海域，被动收入超过支出、没有银行贷款且精力为正时可进入自由海域。'
 }
 dialog.addEventListener('change',e=>{if(e.target.closest('.life-form select'))preview()})
@@ -315,6 +317,11 @@ document.addEventListener('click',e=>{
   const act=data=>send('act',{rev:r.rev,action:data})
   if(action!=='sound'&&action!=='roll')sfx('click')
   switch(action) {
+    case 'companion':
+      companion=Number(i)
+      for(const mate of b.parentElement.querySelectorAll('.mate'))mate.setAttribute('aria-pressed',String(mate===b))
+      b.parentElement.querySelector('output').textContent=V.companions[companion]+' 已上船！'
+      return
     case 'create':case 'join':case 'solo':case 'update':return setup(action)
     case 'voice':
       toggleVoice()

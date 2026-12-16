@@ -1,11 +1,10 @@
 import {spoken} from './guide.mjs'
 import {logo,icon} from './art.mjs'
 import {avatar,sprite} from './sprites.mjs'
-import {esc,btn,tool,title,useBar,rows,lobby as waiting} from './views.mjs'
+import {esc,btn,tool,title,useBar,rows,companions as names,lobby as waiting} from './views.mjs'
 import {JOBS,DREAMS,LAYERS,MAP,SPACES,DEBTS,statement,entryChecks,titles,money,short,assetIncome,donated,W,fundName} from './life-rules.mjs'
 
 export const lobby=(room,sound)=>waiting(room,sound,JOBS,DREAMS)
-const names=['橘猫','白兔','小熊','青蛙','噜噜','噜妹','小马']
 const sel=(k,v)=>k===v?' selected':''
 const selection=(options,k)=>options.map((o,i)=>`<option value="${i}"${sel(k,i)}>${o.name}</option>`).join('')
 export function preview(job,dream){
@@ -26,7 +25,7 @@ export function setup(mode,d,code=''){
     <div class="selects"><label>选择职业 ${btn('drawJob',icon('retry',14)+'随机','flat')}<select name="job">${selection(JOBS,d.job)}</select></label>
       <label>选择梦想<select name="dream">${selection(DREAMS,d.dream)}</select></label></div>
     <div id="start-preview">${preview(d.job,d.dream)}</div>
-    ${['solo','create'].includes(mode)?`<div class="selects"><label>推演时长<select name="duration">${[90,105,120].map(n=>`<option value="${n}">${n} 分钟</option>`).join('')}</select></label><label>自由海域条件<select name="strict"><option value="0">标准门槛</option><option value="1">追加 5,000 门槛</option></select></label><label>机会考察费<select name="fee"><option value="standard">100 / 500 元</option><option value="200">统一 200 元</option></select></label></div><p class="hint" id="gate-help">在奋斗海域，被动收入超过支出、没有银行贷款且精力为正时可进入自由海域。</p>`:''}
+    ${['solo','create'].includes(mode)?`<details class="sailing-settings"><summary>对局设置<small id="settings-preview">90 分钟 · 标准门槛 · 100 / 500 元</small>${icon('right',16)}</summary><div class="selects"><label>推演时长<select name="duration">${[90,105,120].map(n=>`<option value="${n}">${n} 分钟</option>`).join('')}</select></label><label>自由海域条件<select name="strict"><option value="0">标准门槛</option><option value="1">追加 5,000 门槛</option></select></label><label>机会考察费<select name="fee"><option value="standard">100 / 500 元</option><option value="200">统一 200 元</option></select></label></div><p class="hint" id="gate-help">在奋斗海域，被动收入超过支出、没有银行贷款且精力为正时可进入自由海域。</p></details>`:''}
     <button type="submit" class="big gold wide">${button} ${icon('right')}</button>
     ${mode==='solo'?'<p class="caption">与两位电脑玩家一同出发，20 岁开始，60 岁结算。</p>':''}
   </form>`
