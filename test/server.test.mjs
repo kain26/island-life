@@ -345,3 +345,13 @@ test('小马可以由玩家选择，也能在练习局同行，头像数不限�
     assert.ok(room.game.players.every(p=>p.pos===0&&p.layer==='plain'))
   }
 })
+
+test('落格语音优先提供同名 MP3，否则使用已有 WAV', async t => {
+  const {get} = await setup(t)
+  const clip = await get('/voice/chance')
+  const mp3 = await get('/voice/chance.mp3')
+  const preferred = mp3.ok ? mp3 : await get('/voice/chance.wav')
+  assert.equal(clip.status, 200)
+  assert.equal(clip.headers.get('content-type'), mp3.ok ? 'audio/mpeg' : 'audio/wav')
+  assert.deepEqual(await clip.arrayBuffer(), await preferred.arrayBuffer())
+})

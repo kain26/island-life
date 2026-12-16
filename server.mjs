@@ -406,7 +406,11 @@ async function serve(req, res, path) {
       file = fileURLToPath(new URL('./node_modules/three/build/' + name.slice(8), import.meta.url))
       info = await stat(file)
     } else {
-      file = await realpath(join(PUBLIC, name))
+      let requested = join(PUBLIC, name)
+      if (/^\/voice\/[a-z]+$/.test(name)) {
+        requested += existsSync(requested + '.mp3') ? '.mp3' : '.wav'
+      }
+      file = await realpath(requested)
       if (file.startsWith(PUBLIC) && MIME[extname(file)]) info = await stat(file)
     }
   } catch {}

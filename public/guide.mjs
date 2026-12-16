@@ -52,7 +52,7 @@ export async function announce(kind){
   if(!spoken||document.hidden||!audio||!lines[kind])return
   const id=serial
   try{
-    const data=await fetch('/voice/'+kind+'.wav')
+    const data=await fetch('/voice/'+kind)
     const clip=await audio.decodeAudioData(await data.arrayBuffer())
     if(id!==serial||document.hidden||audio.state!=='running')return
     const t=audio.currentTime
@@ -69,7 +69,7 @@ export async function announce(kind){
     }
     playing=audio.createBufferSource()
     playing.buffer=clip
-    playing.playbackRate.value=1.04
+    // Keep replacement recordings at the supplied pitch and speed.
     playing.connect(audio.destination)
     playing.start(t+.18)
   }catch{ /* The written prompt remains available. */ }
