@@ -3,7 +3,7 @@ import {social,resetSocial,mountSocial,voiceSession} from './social.mjs'
 import {announce,destination,silence,toggleVoice,spoken} from './guide.mjs'
 import {mountMap,moveMap} from './voyage.mjs'
 import * as L from './life-view.mjs'
-import { JOBS } from './life-rules.mjs'
+import { JOBS, DREAMS } from './life-rules.mjs'
 import * as V from './views.mjs'
 import { icon } from './art.mjs'
 import { sfx, setSound } from './sound.mjs'
@@ -359,9 +359,11 @@ document.addEventListener('click',e=>{
       input.value=draft.name=randomNickname(input.value)
       return
     }
-    case 'drawJob':{
+    case 'drawDream':case 'drawJob':{
       const f=$('#player-form').elements
-      f.job.value=(Number(f.job.value)+1+Math.floor(Math.random()*(JOBS.length-1)))%JOBS.length
+      const field=action==='drawJob'?f.job:f.dream
+      const count=action==='drawJob'?JOBS.length:DREAMS.length
+      field.value=(Number(field.value)+1+Math.floor(Math.random()*(count-1)))%count
       return preview()
     }
     case 'route':return openModal('route-guide',L.routeGuide(g,g.players.find(p=>p.id===state.me),id))

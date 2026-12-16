@@ -400,3 +400,16 @@ dialog .grace-grid{gap:10px 6px}
 .transfer-options input{min-width:0}
 .transfer-options .units{min-width:0}
 dialog .transfer-options .choice{overflow-wrap:anywhere}
+
+.career-story{font-size:14px;line-height:1.5;margin-bottom:9px;color:#134c52}
+.starter-debts{border-top:1px dashed #86bcae;margin-top:8px;padding-top:6px;font-size:13px}
+.starter-debts summary{cursor:pointer;color:#075979;padding:3px 0}
+.starter-debts .rows{grid-template-columns:1fr;gap:4px;margin:8px 0}
+.starter-debts small{display:block;line-height:1.5;color:#3e6267}
+.target-summary span{white-space:nowrap}
+@media(max-width:380px){
+  .life-form .selects label{font-size:13px}
+  .life-form .selects .flat{font-size:12px;gap:2px}
+  .life-form .target-summary{flex-wrap:wrap;gap:4px}
+  .life-form .selects select{font-size:13px}
+}

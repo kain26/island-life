@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createLife,actLife,lifeBot,decision,lifeView,clockLife,offerReply} from '../life.mjs'
-import {eligible,statement,titles,W,MAP,DREAMS,diceOptions} from '../public/life-rules.mjs'
+import {eligible,statement,titles,W,MAP,DREAMS,diceOptions,JOBS,roomTile,dreamPrice} from '../public/life-rules.mjs'
 import {catalog} from '../cards.mjs'
 const seats=Array.from({length:6},(_,i)=>({name:'甲乙丙丁戊己'[i],id:String(i),job:i,avatar:i,dream:i}))
 const pick=(g,key,amount,roll=1)=>actLife(g,{type:'pick',key,amount},()=>roll)
@@ -295,4 +295,44 @@ test('发薪日放弃免费换人，抽取只扣一次 200 元',()=>{
   assert.equal(h.players[0].cash,cash-200)
   assert.equal(h.event.kind,'pay')
   assert.throws(()=>pick(h,'reveal'))
+})
+
+test('每个职业都能领款，失业免税、育儿支出和还债月供取自职业报表',()=>{
+  for(const j of JOBS){
+    const g=createLife([{...seats[0],job:j.id},seats[1]],{},0,()=>1)
+    const p=g.players[0]
+    assert.equal(statement(p).net,j.net)
+    pick(g,'claim',j.net)
+    assert.equal(p.cash,j.savings+j.net)
+    p.lost=true
+    assert.equal(statement(p).net,j.tax-j.expense)
+    p.lost=false
+    p.children=2
+    assert.equal(statement(p).expense,j.expense+2*j.child)
+    p.debts.fill(0)
+    assert.equal(statement(p).expense,j.living+j.tax+j.rent+2*j.child)
+  }
+})
+
+test('六人梦想冲突和同选不丢格，存档恢复后落格、报价、购买及称号一致',()=>{
+  const ids=[14,14,28,1,15,0]
+  const g=JSON.parse(JSON.stringify(createLife(seats.map((s,i)=>({...s,dream:ids[i]})),{},0,()=>1)))
+  assert.equal(new Set(g.dreamSlots).size,14)
+  for(const id of ids)assert.ok(g.dreamSlots.includes(id))
+  for(const s of seats)pick(g,'skip')
+  const p=g.players[0],d=DREAMS[14]
+  const pos=MAP.fast.findIndex(t=>roomTile(g,t).dream===14)
+  Object.assign(p,{pos:pos-1,layer:'fast',energy:d.energy+10,cash:d.cost+200})
+  move(g,1)
+  assert.equal(decision(g).title,d.name)
+  assert.match(decision(g).hint,/300,000 元和 40 精力/)
+  pick(g,'reveal')
+  assert.equal(decision(g).title,d.name)
+  assert.equal(lifeBot(g).key,'dream')
+  pick(g,'dream')
+  assert.equal(p.cash,0)
+  assert.equal(p.energy,10)
+  assert.ok(titles(p).includes('梦想家'))
+  assert.equal(dreamPrice(g,g.players[1],14),2*d.cost)
+  assert.equal(roomTile({},MAP.fast[pos]).dream,MAP.fast[pos].dream)
 })

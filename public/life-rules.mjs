@@ -1,30 +1,9 @@
+import {JOBS,goals} from './paths.mjs'
+export {JOBS}
 // All balances are whole yuan. W is a display / data-entry unit, never a second ledger.
 export const W = 10000
-export const JOBS = [
-  ['客服', 6000,10000,5,1000,1000,0,0,1500,0,600,100, [0,0,20000,20000]],
-  ['护士', 5000,10000,4,1000,1000,0,0,1000,0,600,100, [0,0,20000,20000]],
-  ['产品经理', 10000,10000,4,2000,2000,200,0,4000,0,1200,100, [0,0,40000,20000]],
-  ['财务', 12000,10000,4,3000,2000,300,4000,0,800,600,100, [400000,40000,20000,20000]],
-  ['HR', 8000,10000,4,2000,1000,100,2000,0,800,300,100, [200000,40000,10000,20000]],
-  ['行政秘书', 6000,10000,4,1000,1000,0,0,1800,0,600,100, [0,0,20000,20000]],
-  ['中学教师', 8000,10000,4,2000,2000,100,2000,0,1000,300,100, [200000,50000,10000,20000]],
-  ['咨询师', 8000,10000,4,2000,2000,100,2000,0,0,300,200, [200000,0,10000,40000]],
-  ['销售经理', 11000,5000,3,1000,2000,200,2000,0,1000,1200,200, [200000,50000,40000,40000]],
-  ['IT工程师', 22000,5000,3,4000,5000,500,0,6000,3000,1800,300, [0,150000,60000,60000]],
-  ['律师', 15000,10000,3,3000,3000,300,4500,0,2000,300,100, [450000,100000,10000,20000]],
-  ['医生', 20000,10000,3,3000,6000,500,5000,0,2000,900,100, [500000,100000,30000,20000]]
-].map(([name,salary,savings,energy,child,living,tax,home,rent,car,credit,other,debts])=>{
-  const payments=[home,car,credit,other]
-  const expense=living+tax+rent+payments.reduce((a,b)=>a+b,0)
-  return {name,salary,savings,energy,child,living,tax,rent,payments,debts,expense,net:salary-expense}
-})
 export const DEBTS=['自住房','汽车','信用卡','其他负债']
-export const DREAMS=[
-  ['畅销书作家',0,120],['灵魂伴侣',100,120],['影响十亿人',20,50],['创办杂志',3000,40],
-  ['万人演讲会',500,40],['创办博物馆',500,50],['探索外太空',10000,100],
-  ['海边咖啡馆',500,50],['培养孩子',100,100],['共建庄园',1000,30],['自传电影',1000,30],
-  ['明星晚餐',500,20],['私人海岛',1000,50],['环球旅行',100,30]
-].map(([name,cost,energy],id)=>({name,cost:cost*W,energy,id}))
+export const DREAMS=goals.map(([name,cost,energy,tag,group],id)=>({name,cost:cost*W,energy,id,tag,group}))
 export const LAYERS={plain:'奋斗海域',rough:'风暴海域',fast:'自由海域'}
 const specs={
   give:['慈善','social','可捐总收入的 10%，获得一枚银翅膀。'],
@@ -64,6 +43,24 @@ export const MAP={
     'bust',7,'project',8,'return',9,'project',10,'divorce',11,'project',12,'draw','fund','project',13].map(tile)
 }
 export const SPACES=Object.entries(MAP).flatMap(([layer,cells])=>cells.map((t,i)=>({...t,layer,i})))
+// Save a shared layout once. Old rooms have no overrides and retain their board.
+const classic=MAP.fast.filter(t=>t.kind==='dream').map(t=>t.dream)
+export function placeDreams(players){
+  const slots=[...classic]
+  const selected=new Set(players.map(p=>p.dream))
+  for(const id of selected){
+    if(classic.includes(id))continue
+    let slot=id%slots.length
+    while(selected.has(slots[slot]))slot=(slot+1)%slots.length
+    slots[slot]=id
+  }
+  return slots
+}
+export function roomTile(g,t){
+  if(t.kind!=='dream'||!g.dreamSlots)return t
+  const id=g.dreamSlots[t.dream]
+  return id===t.dream?t:{...t,...tile(id)}
+}
 export function step({layer,pos,entry}) {
   if(layer==='rough'){
     const n=pos+(entry===6?1:-1)

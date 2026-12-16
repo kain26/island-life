@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {home,lobby} from '../public/views.mjs'
 import {setup,routeGuide,play,event} from '../public/life-view.mjs'
 import {createLife,lifeView} from '../life.mjs'
-import {DREAMS,dreamPrice,MAP} from '../public/life-rules.mjs'
+import {DREAMS,dreamPrice,MAP,roomTile} from '../public/life-rules.mjs'
 
 test('码头保留角色选择，对局设置保留默认值',()=>{
   const page=home(true,null,6)
@@ -41,11 +41,11 @@ test('海域指南按严格门槛核对，并使用实际梦想价格',()=>{
 
 test('海域位置和个人梦想格号对应棋盘，标记只出现一次',()=>{
   const seats=[0,1].map(i=>({name:'玩家'+i,id:String(i),avatar:i,job:i,dream:0}))
-  const g=createLife(seats,{},0,()=>1)
   for(const [dream] of DREAMS.entries()){
-    g.players[0].dream=dream
+    seats[0].dream=dream
+    const g=createLife(seats,{},0,()=>1)
     const page=play({room:{game:lifeView(g,0),seats},me:'0'},false)
-    const index=MAP.fast.findIndex(t=>t.dream===dream)
+    const index=MAP.fast.findIndex(t=>roomTile(g,t).dream===dream)
     assert.match(page,/外圈<\/b><span>自由海域/)
     assert.match(page,/内圈<\/b><span>奋斗海域/)
     assert.match(page,/最内圈<\/b><span>风暴海域/)

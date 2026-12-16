@@ -1,6 +1,6 @@
 import {specialMinimum,options,exchange,payout} from './exchange.mjs'
 import {randomInt} from 'node:crypto'
-import {JOBS,DREAMS,LAYERS,MAP,SPACES,dreamPrice,statement,short,money,fastBase,eligible,step,ageAt,W,diceOptions,titles,DEBTS,fundName} from './public/life-rules.mjs'
+import {JOBS,DREAMS,LAYERS,MAP,SPACES,placeDreams,roomTile,dreamPrice,statement,short,money,fastBase,eligible,step,ageAt,W,diceOptions,titles,DEBTS,fundName} from './public/life-rules.mjs'
 import {catalog,packs,costs,categories} from './cards.mjs'
 
 const requireIt=(ok,msg='这项操作当前不可用')=>{if(!ok)throw new Error(msg)}
@@ -8,7 +8,7 @@ const d6=()=>randomInt(1,7)
 const signed=n=>(n>0?'+':'')+short(n)
 const integer=(v,min,max,by=1)=>Number.isSafeInteger(v)&&v>=min&&v<=max&&v%by===0
 const current=g=>g.players[g.turn]
-const location=p=>MAP[p.layer][p.pos]
+const location=(g,p)=>roomTile(g,MAP[p.layer][p.pos])
 const drawFee=(g,k)=>g.flatFee?200:costs[k]
 const fee=p=>Math.round(statement(p).income/10)
 const sign=v=>v===0?'不变':signed(v)
@@ -44,6 +44,7 @@ export function createLife(seats,settings={},now=Date.now(),die=d6) {
     flatFee:!!settings.flatFee,strict:!!settings.strict,duration,age:20,anchor:now,elapsed:0,phase:'event',
     first,firstRoll,turn:first,mover:first,round:1,log:[],dice:[],path:[],rollId:0,
     event:null,todo:[],winners:[],offers:[],counter:0,opening:true}
+  g.dreamSlots=placeDreams(g.players)
   log(g,`开局掷出 ${firstRoll} 点，${current(g).name} 先行。请依次领取初始月现金流。`)
   for(let i=0;i<seats.length;i++)g.todo.push({kind:'pay',who:(first+i)%seats.length,initial:true,tries:0})
   advance(g)
@@ -142,7 +143,7 @@ function travel(g,p,n){
     const s=step(p)
     Object.assign(p,{layer:s.layer,pos:s.pos})
     g.path.push({layer:s.layer,pos:s.pos})
-    const t=location(p)
+    const t=location(g,p)
     const who=g.turn
     const beforeLanding=g.todo.length
     if(t.kind==='payday')g.todo.push({kind:'pay',who,tries:0})
@@ -246,10 +247,11 @@ export function decision(g){
   const ack=(msg='确认')=>add('ok',msg)
   switch(e.kind){
     case 'reveal':{
-      const t=MAP[e.stop.layer][e.stop.pos]
+      const t=roomTile(g,MAP[e.stop.layer][e.stop.pos])
       const kind=e.stop.exit?'exit':t.kind
       d.deck=({gate:'risk',marry:p.partner?'marry':'partner',draw:'project'})[kind]||kind
       show(e.stop.exit?'驶出风暴':t.name,'点击牌背抽牌')
+      if(kind==='dream')d.hint=`实现梦想需要 ${money(dreamPrice(g,p,t.dream))} 元和 ${DREAMS[t.dream].energy} 精力，抽卡费另计。`
       if(kind==='news'){
         add('market','行情','免费抽一张行情卡')
         add('see','启发','免费抽一张启发卡')
@@ -324,7 +326,7 @@ export function decision(g){
       skip();break
     }
     case 'dream':{
-      const id=MAP.fast[e.pos].dream,price=dreamPrice(g,p,id),dream=DREAMS[id]
+      const id=roomTile(g,MAP.fast[e.pos]).dream,price=dreamPrice(g,p,id),dream=DREAMS[id]
       show(dream.name,(p.dream===id?'这是你选择的梦想。':'其他梦想也可以实现。')+(price>dream.cost?'已有玩家实现，现金价格翻倍。':''))
       add('dream','实现梦想',`${money(price)} 元 · ${dream.energy} 精力`,p.achieved.includes(id)?'已经实现':s.loan?'请先还清银行贷款':cash(price)||(p.energy<dream.energy?'精力不足':''))
       skip();break
@@ -514,7 +516,7 @@ export function actLife(g,a,die=d6){
   }
   if(e.kind==='card'||e.kind==='trade')executeCard(g,p,e,k,n,die)
   else if(e.kind==='reveal'){
-    const t=MAP[e.stop.layer][e.stop.pos]
+    const t=roomTile(g,MAP[e.stop.layer][e.stop.pos])
     if(k==='skip'){
       // Passed squares have resolved. Discard pending effects of this landing.
       g.todo=[]
@@ -596,7 +598,7 @@ export function actLife(g,a,die=d6){
         break
       }
       case 'dream':{
-        const id=MAP.fast[e.pos].dream
+        const id=roomTile(g,MAP.fast[e.pos]).dream
         p.cash-=dreamPrice(g,p,id)
         p.energy-=DREAMS[id].energy
         p.achieved.push(id)
@@ -742,7 +744,7 @@ export function lifeBot(g){
       return {type:'money',cmd:'borrow',amount:Math.ceil((c.cost-p.cash)/1000)*1000}
     }
     k=prefer('ok','apply','sellStock',p.energy>1||c.energy<0?'buy':'',p.energy>=2||c.energy<0?'learn':'','skip')
-  }else if(d.kind==='dream') k=p.dream===MAP.fast[g.event.pos].dream?prefer('dream','skip'):'skip'
+  }else if(d.kind==='dream') k=p.dream===roomTile(g,MAP.fast[g.event.pos]).dream?prefer('dream','skip'):'skip'
   else k=prefer('apply','return','project','ok','enter','recharge','marry','give','fund')
   const c=list.find(x=>x.key===k)??list[0]
   return pick(c.key,c.input?.min)

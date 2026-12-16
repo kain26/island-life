@@ -2,16 +2,30 @@ import {spoken} from './guide.mjs'
 import {logo,icon} from './art.mjs'
 import {avatar,sprite} from './sprites.mjs'
 import {esc,btn,tool,title,useBar,rows,companions as names,lobby as waiting} from './views.mjs'
-import {JOBS,DREAMS,LAYERS,MAP,SPACES,dreamPrice,DEBTS,statement,entryChecks,titles,money,short,assetIncome,donated,W,fundName} from './life-rules.mjs'
+import {JOBS,DREAMS,LAYERS,MAP,SPACES,roomTile,dreamPrice,DEBTS,statement,entryChecks,titles,money,short,assetIncome,donated,W,fundName} from './life-rules.mjs'
 
 export const lobby=(room,sound)=>waiting(room,sound,JOBS,DREAMS)
 const sel=(k,v)=>k===v?' selected':''
-const selection=(options,k)=>options.map((o,i)=>`<option value="${i}"${sel(k,i)}>${o.name}</option>`).join('')
+function selection(options,k){
+  const groups=new Map()
+  for(const {id,name,group} of options){
+    if(!groups.has(group))groups.set(group,[])
+    groups.get(group).push(`<option value="${id}"${sel(k,id)}>${name}</option>`)
+  }
+  return [...groups].map(([name,items])=>`<optgroup label="${name}">${items.join('')}</optgroup>`).join('')
+}
 export function preview(job,dream){
   const j=JOBS[job],d=DREAMS[dream]
+  const debts=j.debts.flatMap((v,i)=>v?[[DEBTS[i],money(v)+' 元 · 月供 '+money(j.payments[i])]]:[])
   return `<div class="career-summary">
+    <div class="career-story"><strong>${j.name}</strong> · ${j.story}</div>
     <p>${sprite('coin',22)}存款 <b>${money(j.savings)}</b> ${sprite('energy',20)}精力 <b>${j.energy}</b></p>
     ${rows([['月薪',money(j.salary)],['月支出',money(j.expense)],['月现金流',money(j.net)],['每孩月支出',money(j.child)]])}
+    <details class="starter-debts"><summary>查看月支出和负债明细</summary>
+      ${rows([['生活费',money(j.living)],['房租',money(j.rent)],['税金',money(j.tax)],['月供合计',money(j.expense-j.tax-j.rent-j.living)]])}
+      ${debts.length?rows(debts):'<p>开局没有个人负债。</p>'}
+      <small>金额是游戏设定，结清负债后不再支付对应月供。</small>
+    </details>
   </div><div class="target-summary">${sprite('star',22)}<b>${d.name}</b><span>${money(d.cost/W)} 万元 · ${d.energy} 精力</span></div>`
 }
 export function setup(mode,d,code=''){
@@ -23,7 +37,7 @@ export function setup(mode,d,code=''){
       ${mode==='join'?`<label class="field">房间号<input name="code" placeholder="6 位数字" value="${esc(code)}" autocomplete="off" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label>`:''}</div>
     <div class="faces">${names.map((n,i)=>btn('face',avatar(i,43),d.avatar===i?'picked':'',`data-i="${i}" title="${n}" aria-pressed="${d.avatar===i}" aria-label="${n}"`)).join('')}</div>
     <div class="selects"><label>选择职业 ${btn('drawJob',icon('retry',14)+'随机','flat')}<select name="job">${selection(JOBS,d.job)}</select></label>
-      <label>选择梦想<select name="dream">${selection(DREAMS,d.dream)}</select></label></div>
+      <label>选择梦想 ${btn('drawDream',icon('retry',14)+'随机','flat')}<select name="dream">${selection(DREAMS,d.dream)}</select></label></div>
     <div id="start-preview">${preview(d.job,d.dream)}</div>
     ${['solo','create'].includes(mode)?`<details class="sailing-settings"><summary>对局设置<small id="settings-preview">90 分钟 · 标准门槛 · 100 / 500 元</small>${icon('right',16)}</summary><div class="selects"><label>推演时长<select name="duration">${[90,105,120].map(n=>`<option value="${n}">${n} 分钟</option>`).join('')}</select></label><label>自由海域条件<select name="strict"><option value="0">标准门槛</option><option value="1">追加 5,000 门槛</option></select></label><label>机会考察费<select name="fee"><option value="standard">100 / 500 元</option><option value="200">统一 200 元</option></select></label></div><p class="hint" id="gate-help">在奋斗海域，被动收入超过支出、没有银行贷款且精力为正时可进入自由海域。</p></details>`:''}
     <button type="submit" class="big gold wide">${button} ${icon('right')}</button>
@@ -36,20 +50,20 @@ function occupied(p,t){
   return t.layer===p.layer&&t.i===p.pos
 }
 const tiny={marry:'婚姻',news:'行情／启发',vc:'风投',give:'慈善',draw:'领款'}
-const dreamTag=['作家','伴侣','影响力','杂志','演讲','博物馆','太空','咖啡馆','育儿','庄园','电影','晚餐','海岛','旅行']
 const rings={fast:'外圈',plain:'内圈',rough:'最内圈'}
-const targetNumber=p=>MAP.fast.findIndex(t=>t.dream===p.dream)+1
-function chartKey(self){
+const targetNumber=(g,p)=>MAP.fast.findIndex(t=>roomTile(g,t).dream===p.dream)+1
+function chartKey(g,self){
   const layers=Object.entries(rings).map(([id,ring])=>btn('route',
     `<b>${ring}</b><span>${LAYERS[id]}</span>`,'key-'+id,
     `data-id="${id}" aria-haspopup="dialog" ${id===self.layer?'aria-current="location"':''}`))
-  layers.push(btn('route',`<b>★ 我的梦想</b><span>外圈第 ${targetNumber(self)} 格</span>`,'key-dream','data-id="dream" aria-haspopup="dialog"'))
+  layers.push(btn('route',`<b>★ 我的梦想</b><span>外圈第 ${targetNumber(g,self)} 格</span>`,'key-dream','data-id="dream" aria-haspopup="dialog"'))
   return '<nav class="chart-key" aria-label="海域指南">'+layers.join('')+'</nav>'
 }
 function board(g,self){
-  const tiles=SPACES.map((t,index)=>{
+  const tiles=SPACES.map((base,index)=>{
+    const t=roomTile(g,base)
     const own=t.dream===self.dream
-    const name=t.kind==='dream'?dreamTag[t.dream]:tiny[t.kind]||t.name
+    const name=t.kind==='dream'?DREAMS[t.dream].tag:tiny[t.kind]||t.name
     const label=rings[t.layer]+' · '+LAYERS[t.layer]+' · 第 '+(t.i+1)+' 格 · '+t.name+(own?' · 你的梦想':'')+(index===0?' · 起点':'')
     const angle=t.i*2*Math.PI/MAP.fast.length
     const marker=own?`<i aria-hidden="true" style="--mx:${(-6.9*Math.sin(angle)).toFixed(2)}cqw;--my:${(6.25*Math.cos(angle)).toFixed(2)}cqw">★ 梦想</i>`:''
@@ -62,7 +76,7 @@ function board(g,self){
     <div class="isle-labels">${tiles}<span class="start-sign">起点</span></div>
     <div class="map-tools"><button type="button" class="zoom-view" aria-pressed="false">拉近</button></div>
     <div class="dice-cloud"></div><output class="steps" aria-live="polite" hidden></output>
-    </div>${chartKey(self)}</section>`
+    </div>${chartKey(g,self)}</section>`
 }
 export function routeGuide(g,p,id){
   const s=statement(p),d=DREAMS[p.dream],price=dreamPrice(g,p,p.dream)
@@ -80,7 +94,7 @@ export function routeGuide(g,p,id){
     tip('luck','怎么离开','走到对侧出口就能回到奋斗海域，多出的步数继续走。遇到幸运降临，也可以选奋斗海域的非发薪日格。')+'</div>'+back
   if(id==='dream'){
     const done=p.achieved.includes(p.dream)
-    return heading('star',d.name,'外圈 · 自由海域 · 第 '+targetNumber(p)+' 格')+
+    return heading('star',d.name,'外圈 · 自由海域 · 第 '+targetNumber(g,p)+' 格')+
       (done?'<p>你已经实现了这个梦想！</p>':`<p>正好停在外圈「★ 梦想」标记的格子，就可以实现梦想。${price>d.cost?'已有玩家实现，所需现金已翻倍。':''}</p>
       <ul class="checklist">${check('现金',p.cash>=price,short(p.cash)+' / '+short(price)+' 元')}${check('精力',p.energy>=d.energy,p.energy+' / '+d.energy)}${check('无银行贷款',!s.loan,short(s.loan)+' 元')}</ul>`)+back
   }
@@ -97,7 +111,7 @@ export function routeGuide(g,p,id){
 }
 
 export function tile(g,i){
-  const t=SPACES[i],here=g.players.filter(p=>occupied(p,t))
+  const t=roomTile(g,SPACES[i]),here=g.players.filter(p=>occupied(p,t))
   return `${title(t.icon,t.name)}<div class="context">${rings[t.layer]} · ${LAYERS[t.layer]} · 第 ${t.i+1} 格</div><p class="story">${t.desc}</p>
   ${here.length?'在这里　'+here.map(p=>esc(p.name)).join('、'):''}
   ${btn('close','回到棋盘','big gold wide')}`
@@ -144,7 +158,7 @@ function drawPanel(e){
       `data-key="${a.key}" style="--deck:${color}" aria-label="抽取${name}卡 ${price}" ${a.disabled?'disabled':''}`)
   }).join('')
   return `<section class="draw-panel"><h3>${chance?'机会格 · 选一类抽牌':news?'行情／启发 · 二选一':e.title+' · 待抽牌'}</h3>
-    <p class="landing-tip" role="status">${esc(hints[e.deck]||SPACES.find(t=>t.kind===e.deck)?.desc||'点击牌背查看本格事件。')}</p>
+    <p class="landing-tip" role="status">${esc(e.hint||hints[e.deck]||SPACES.find(t=>t.kind===e.deck)?.desc||'点击牌背查看本格事件。')}</p>
     <div class="draw-rack">${cards}</div>
     <p>${chance?'点击牌背支付考察费，投资另计':news?'免费二选一，点击牌背抽取':'点牌背抽取，放弃不扣费'}</p>
     ${btn('lifePick','放弃抽卡，下一位','flat pass-draw','data-key="skip"')}</section>`
