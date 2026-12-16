@@ -20,13 +20,14 @@ export const companions=['橘猫','白兔','小熊','青蛙','噜噜','噜妹','
 export function home(sound,recent,selected) {
   const menu = (id,img,label,mod='')=>btn(id,`${sprite(img,37)}<span>${label}</span><i></i>`, 'big menu-btn '+mod)
   return `<div class="home">
+    <canvas class="harbor" width="1672" height="941" aria-hidden="true"></canvas>
     ${tool(sound)}
     <div class="launch">
        <div class="title-art">${decoration}<h1>${logo}</h1>${banner}</div>
        <div class="actions">
         <div class="pier" role="group" aria-label="选择出海伙伴">
           <output aria-live="polite">${selected==null?'选个伙伴一起出海':companions[selected]+' 已上船！'}</output>
-          ${companions.map((name,i)=>btn('companion',avatar(i,52),'mate',`data-i="${i}" aria-label="选择${name}" aria-pressed="${selected===i}" title="${name}"`)).join('')}
+          ${companions.map((name,i)=>btn('companion',avatar(i,52),'mate',`data-i="${i}" style="--order:${i}" aria-label="选择${name}" aria-pressed="${selected===i}" title="${name}"`)).join('')}
         </div>
         ${menu('create','flag','创建房间','gold')}
         ${menu('join','door','加入房间')}

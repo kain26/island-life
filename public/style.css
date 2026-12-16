@@ -401,3 +401,23 @@ aside{display:flex;flex-direction:column;gap:20px;min-width:0}
   .home .flash{animation:none;opacity:.6}
   .home button, .mate{transition:none}
 }
+
+.harbor{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;z-index:-2}
+@media(prefers-reduced-motion:no-preference){
+  .home .birds{left:0;top:0;animation:harbor-flight 24s linear infinite -15s}
+  .home .birds svg{animation:harbor-wing 1.5s ease-in-out infinite}
+  .home .birds svg:nth-child(2){animation-delay:-.37s}
+  .home .birds svg:nth-child(3){animation-delay:-.8s}
+  .home .title-art h1,.home .ribbon{animation:harbor-float 5s ease-in-out infinite}
+  .home .ribbon{animation-delay:-.3s}
+  .mate svg{animation:harbor-hop 5.8s ease-in-out infinite;animation-delay:calc(var(--order)*.15s - 5s);transform-origin:bottom}
+  .mate[aria-pressed=true] svg{animation:harbor-hop 2.3s ease-in-out infinite}
+  @keyframes harbor-flight{
+    0%{translate:calc(-50vw + 300%) -170%}
+    50%{translate:400% -115%}
+    100%{translate:calc(50vw + 450%) -180%}
+  }
+  @keyframes harbor-wing{0%,40%,100%{scale:1 1}15%,65%{scale:1 -.5}80%{scale:1 .85}}
+  @keyframes harbor-float{50%{translate:0 -7px}}
+  @keyframes harbor-hop{0%,17%,100%{transform:none}4%{transform:scale(1.05,.91)}9%{transform:translateY(-19%) rotate(5deg)}14%{transform:scale(1.05,.94)}}
+}

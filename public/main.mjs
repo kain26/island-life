@@ -1,3 +1,4 @@
+import {mountHarbor} from './harbor.mjs'
 import {social,resetSocial,mountSocial,voiceSession} from './social.mjs'
 import {announce,destination,silence,toggleVoice,spoken} from './guide.mjs'
 import {mountMap,moveMap} from './voyage.mjs'
@@ -39,6 +40,7 @@ function openModal(kind,content) {
   dialog.className=kind
   dialog.innerHTML=content
   if(!dialog.open) dialog.showModal()
+  stopHarbor=state?null:mountHarbor($('.harbor'))
   mountSocial()
   dialog.scrollTop=0
 }
@@ -67,10 +69,13 @@ async function copyInvite() {
     $('#invite-url').select()
   }
 }
+let stopHarbor
 function render() {
+  stopHarbor?.()
   document.body.classList.toggle('playing',!!state?.room.game)
   const views=state?.room.settings?L:V
   app.innerHTML=!state?V.home(!muted,read('localStorage',key),companion):state.room.game?views.play(state,!muted):views.lobby(state,!muted)
+  stopHarbor=state?null:mountHarbor($('.harbor'))
   mountSocial()
   mountMap(state)
   updateClock()
