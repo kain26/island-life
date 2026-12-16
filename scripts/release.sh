@@ -5,7 +5,7 @@ export PATH=/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin
 export HTTPS_PROXY=http://127.0.0.1:12450 HTTP_PROXY=http://127.0.0.1:12450
 export WRANGLER_HIDE_BANNER=true NODE_USE_ENV_PROXY=1
 repo=kain26/island-life
-target=https://play-island-life.pages.dev
+target=https://xdi.pages.dev
 base=$PWD
 marker=published
 remote_head(){
