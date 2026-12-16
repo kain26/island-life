@@ -141,6 +141,7 @@ function drawPanel(e){
 function moves(g,p){
   const e=g.event,q=g.players[g.turn]
   if(!e)return btn('end','查看人生结算','big gold wide')
+  if(g.autoPass)return `<div class="onturn" role="status">${avatar(q.avatar,38)}<div><b>${esc(q.name)} · ${esc(e.title)}</b><p>现金不足，正在自动放弃…</p></div></div>`
   if(g.turn!==g.players.indexOf(p)){
     return `<div class="onturn">${avatar(q.avatar,38)}<div><b>${esc(q.name)} 的回合</b><p>${g.phase==='roll'?'准备行动':esc(e.title)}</p></div></div>`
   }
@@ -191,6 +192,16 @@ function amountField(c){
 }
 export function event(g){
   const e=g.event,p=g.players[g.turn]
+  if(g.autoPass){
+    const {minimum,shared}=g.autoPass
+    return `${title('coin',esc(e.title))}
+      <div class="cash-pass" role="status">
+        <b>现金不足，自动放弃</b>
+        <p>最低需要 ${money(minimum)} 元，手上有 ${money(p.cash)} 元</p>
+        <strong>还差 ${money(minimum-p.cash)} 元</strong>
+        <p>不扣投资款 · ${shared?'其他玩家继续选牌':'即将交给下一位'}</p>
+      </div>`
+  }
   return `${title(e.kind==='pay'?'coin':e.kind==='dream'?'star':'book',esc(e.title))}
    ${e.category?`<div class="card-stripe" style="--deck:${stacks[e.deck]?.[2]||'#176287'}">${sprite(stacks[e.deck]?.[1]||'book',24)} ${e.category} ${e.review?'<b>待核对</b>':''}</div>`:''}
    <p class="story">${esc(e.text)}</p>

@@ -112,7 +112,7 @@ function updateLife(g,old,mine,op){
   }
   const motion=old&&g.rollId!==old.rollId
   const mineBefore=old?.players[old.turn]?.id===state.me
-  if((!mine||g.event.kind==='reveal')&&lastModal==='event')close()
+  if((!mine||g.phase!=='event'||g.event.kind==='reveal')&&lastModal==='event')close()
   if(mine&&g.event.kind==='reveal'&&old?.event?.kind!=='reveal'){
     const panel=$('.draw-panel')
     if(panel&&panel.getBoundingClientRect().bottom>innerHeight)panel.scrollIntoView({block:'nearest'})
@@ -120,7 +120,7 @@ function updateLife(g,old,mine,op){
   if(mine&&!mineBefore)sfx('turn')
   if(old&&mineBefore&&op==='act'&&old.event?.kind==='pay'&&g.event?.kind==='pay'&&mine)toast('金额不符，请用总收入减去总支出。')
   if(mine&&g.phase==='event'&&g.event.kind!=='reveal'&&(!dialog.open||lastModal==='event')&&
-    (!old||op==='act'||!mineBefore||JSON.stringify(g.event)!==JSON.stringify(old.event))){
+    (!old||op==='act'||!mineBefore||!!g.autoPass!==!!old.autoPass||JSON.stringify(g.event)!==JSON.stringify(old.event))){
     openModal('event',L.event(g))
     if(old?.event?.kind==='reveal'||g.event.category){
       dialog.classList.add('turn-card')

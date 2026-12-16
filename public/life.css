@@ -354,3 +354,12 @@ body.playing{background-color:#076c96;background-image:radial-gradient(ellipse a
   .life-shell .tools{gap:4px}
   .life-shell .tools .square:not(.rules-link){width:30px}
 }
+
+.cash-pass{position:relative;overflow:hidden;text-align:center;background:#fff0c4;border-radius:14px;padding:18px 10px 12px}
+.cash-pass b{font-size:1.2rem}
+.cash-pass strong{color:#963f17;font-size:1.45rem}
+.cash-pass p{margin:10px 0;font-size:.94rem;line-height:1.5}
+@media(prefers-reduced-motion:no-preference){
+  .cash-pass::after{content:"";position:absolute;inset:auto 0 0;height:5px;background:#08776d;transform-origin:left;animation:cash-pass 2.8s linear forwards}
+  @keyframes cash-pass{to{transform:scaleX(0)}}
+}

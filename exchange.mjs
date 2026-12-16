@@ -1,4 +1,5 @@
 const symbol=lot=>lot.symbol||'K01'
+export const specialMinimum=code=>code==='X02'?1000:code==='FX'?5000:0
 export function options(c,p,add){
   if(c.effect==='read'){
     add('ok','阅读完成','待复核，仅展示，不调整账本')
@@ -6,7 +7,7 @@ export function options(c,p,add){
   }
   if(c.effect==='special'){
     const ipo=c.code==='X02',fx=c.code==='FX'
-    const disabled=ipo||fx?p.cash<(ipo?1000:5000)?'现金不足':fx&&p.energy<=-2?'精力不足':'':p.insurance?'已有保险':''
+    const disabled=ipo||fx?p.cash<specialMinimum(c.code)?'现金不足':fx&&p.energy<=-2?'精力不足':'':p.insurance?'已有保险':''
     add('special',ipo?'认购并掷骰':fx?'交易并掷骰':'投保','',disabled,ipo?{min:100,max:Math.min(1000,Math.floor(p.cash/1000)*100),step:100,unit:'股'}:null)
     return true
   }

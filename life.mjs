@@ -1,4 +1,4 @@
-import {options,exchange,payout} from './exchange.mjs'
+import {specialMinimum,options,exchange,payout} from './exchange.mjs'
 import {randomInt} from 'node:crypto'
 import {JOBS,DREAMS,LAYERS,MAP,SPACES,dreamPrice,statement,short,money,fastBase,eligible,step,ageAt,W,diceOptions,titles,DEBTS,fundName} from './public/life-rules.mjs'
 import {catalog,packs,costs,categories} from './cards.mjs'
@@ -67,6 +67,7 @@ export function clockLife(g,now,running=true) {
   return true
 }
 function end(g){
+  delete g.autoPass
   g.phase='end'
   g.anchor=null
   g.todo=[]
@@ -368,7 +369,7 @@ export function decision(g){
         const max=Math.floor(p.cash/(100*c.price))*100,own=remainingShares(p,c.symbol)
         d.text=`每股 ${c.price} 元。持有 ${money(own)} 股，按 100 股的整数倍交易。全桌依次选择。历史价格 ${c.history||'5–30'} 元。`
         add('buyStock','买入','扣 1 精力',spend(100*c.price,1),range(100,max,100,'股'))
-        add('sellStock','卖出','不扣精力',own?'':'没有持股',range(100,own,100,'股'))
+        add('sellStock','卖出','不扣精力',own>=100?'':own?'不足 100 股':'没有持股',range(100,own,100,'股'))
       }else if(c.effect==='sale'){
         d.text='市场报价已扣除抵押贷款。'
         p.assets.forEach((a,i)=>{if(a.kind===c.kind)add('sale'+i,'出售'+a.name,'收回 '+short(saleValue(c,a))+' 元')})
@@ -384,6 +385,18 @@ export function decision(g){
     default:throw new Error('未知事件 '+e.kind)
   }
   return d
+}
+// Only drawn investments expire. Trade responses and market decisions stay manual.
+export function cashPass(g){
+  if(g.event?.kind!=='card')return
+  const c=catalog[g.event.id],p=current(g)
+  if(!costs[c.deck]&&c.deck!=='project')return
+  const minimum=c.effect==='stock'?100*c.price:c.effect==='special'?specialMinimum(c.code):c.cost
+  if(!(minimum>p.cash))return
+  const {choices}=decision(g)
+  if(!choices.some(a=>['buy','buyStock','special'].includes(a.key)&&a.disabled==='现金不足'))return
+  if(choices.some(a=>a.key==='sellStock'&&!a.disabled))return
+  return {minimum,shared:g.todo.some(e=>e.kind==='card'&&e.id===c.id)}
 }
 function saleValue(c,a){return Math.round((a.cost+a.mortgage)*c.factor)-a.mortgage}
 function purchase(d,p,c,add,price=0){
@@ -495,6 +508,10 @@ export function actLife(g,a,die=d6){
   }
   const before=p.cash,energy=p.energy
   let label=(e.id?catalog[e.id].name+' · ':'')+choice.label
+  if(g.autoPass&&k==='skip'){
+    label=catalog[e.id].name+' · 现金不足，自动放弃'
+    delete g.autoPass
+  }
   if(e.kind==='card'||e.kind==='trade')executeCard(g,p,e,k,n,die)
   else if(e.kind==='reveal'){
     const t=MAP[e.stop.layer][e.stop.pos]

@@ -1,6 +1,6 @@
 import {channel} from './social.mjs'
 import { createHash, randomBytes, randomInt } from 'node:crypto'
-import { createLife, actLife, lifeBot, lifeView, clockLife, elapsedAt, offerReply } from './life.mjs'
+import { createLife, actLife, cashPass, lifeBot, lifeView, clockLife, elapsedAt, offerReply } from './life.mjs'
 import { JOBS, DREAMS, ageAt } from './public/life-rules.mjs'
 import { journeyMs } from './public/journey.mjs'
 import { createGame, act, botAction } from './game.mjs'
@@ -84,10 +84,15 @@ function leave(room, seat) {
   return true
 }
 
+function schedulePass(g,pass,now){
+  g.autoPass={...pass,until:Math.max(now,g.motionUntil||0)+2800}
+}
 function playLife(g,action,now){
   const previous=g.rollId
   actLife(g,action)
   if(g.rollId!==previous)g.motionUntil=now+journeyMs(g.path.length)
+  const pass=cashPass(g)
+  if(pass)schedulePass(g,pass,now)
 }
 
 
@@ -228,6 +233,7 @@ export function roomEngine(store,clock,botDelay){
         need(playing(r), '当前没有进行中的游戏', 409)
         need(input.rev === r.rev, '棋局已经更新，请重新操作', 409)
         need(now >= (r.game.motionUntil||0), '请等待本次移动结束', 409)
+        need(!r.game.autoPass,'现金不足，正在自动放弃',409)
         const reply=r.game.version===2&&input.action?.type==='reply'
         need(reply||current(r).id === me.id, '还没轮到你', 403)
         need(input.action && typeof input.action.type === 'string', '操作无效')
@@ -281,7 +287,17 @@ export function roomEngine(store,clock,botDelay){
         if (onlinePlayer) {
           const host = r.seats.find(s => s.id === r.host)
           if (!host.online && now - host.lastSeen >= TAKEOVER) mutable().host = onlinePlayer.id
-          if (playing(r) && now - Math.max(r.lastMove, r.game.motionUntil||0) >= botDelay) {
+          // Recover pending draws in saved rooms and give humans and bots the same pause.
+          if(playing(r)&&r.game.version===2&&!r.game.autoPass){
+            const pass=cashPass(r.game)
+            if(pass)schedulePass(mutable().game,pass,now)
+          }
+          if (playing(r) && r.game.autoPass) {
+            if(now>=r.game.autoPass.until){
+              playLife(mutable().game,{type:'pick',key:'skip'},now)
+              r.lastMove=now
+            }
+          } else if (playing(r) && now - Math.max(r.lastMove, r.game.motionUntil||0) >= botDelay) {
             const seat = r.seats.find(s => s.id === current(r).id)
             if (seat.bot || seat.autoplay) {
               const g = mutable().game
