@@ -1,0 +1,18 @@
+.room-bar,.social-panel header,.voice-row,.social-panel form,.speakers>div{display:flex;align-items:center;gap:8px}
+.room-bar{margin:8px 0;justify-content:center;flex-wrap:wrap}
+.room-bar button,.voice-row button,.social-panel form button,.speakers button{font-size:14px;font-weight:800;color:#085568;background:#dcf6f0;padding:8px 12px;border-radius:12px;border:2px solid #127e88}
+.room-bar button:first-child,.voice-row button:first-child,.social-panel form button{background:#087b75;color:white;border-color:#175467}
+.social-panel{width:min(410px,94vw);padding:18px}
+.social-panel header{justify-content:space-between;margin-bottom:12px}
+.social-panel .privacy,.social-panel [role=status]{margin:8px 0;font-size:13px;color:#516078}
+.social-panel [role=status]{color:#9b4129}
+.speakers>div{font-size:14px;padding:4px}
+.speakers span{margin-left:auto;color:#486171;font-size:12px}
+.speakers button{padding:4px 8px}
+.social-panel section{height:clamp(110px,26dvh,260px);background:#fffdf6;overflow:auto;border:2px solid #d9bc8c;border-radius:12px;margin:10px 0;padding:12px;font-size:14px;line-height:1.6;overflow-wrap:anywhere}
+.social-panel section b{color:#007569;margin-right:10px}
+.social-panel section p+p{margin-top:7px}
+.social-panel form button{flex:none}
+.talking .avatar,.talking .face{outline:3px solid #16d39a;border-radius:50%;box-shadow:0 0 0 6px #16d39a44}
+.life-wallet .room-bar{order:4;margin:0}
+.life-wallet:has(.draw-panel) .room-bar{order:-2}

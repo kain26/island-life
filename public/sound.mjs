@@ -131,3 +131,10 @@ export function sfx(name) {
     tones.forEach((tone, i) => note(tone, at + i * spacing, duration, volume, shape))
   }
 }
+
+let lowered=false
+export function duck(active){
+  if(lowered===active)return
+  lowered=active
+  if(ctx&&enabled&&!document.hidden)master.gain.setTargetAtTime(active ? .09 : .39,ctx.currentTime,.07)
+}

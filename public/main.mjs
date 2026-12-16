@@ -1,3 +1,4 @@
+import {social,resetSocial,mountSocial,voiceSession} from './social.mjs'
 import {announce,destination,silence,toggleVoice,spoken} from './guide.mjs'
 import {mountMap,moveMap} from './voyage.mjs'
 import * as L from './life-view.mjs'
@@ -38,6 +39,7 @@ function openModal(kind,content) {
   dialog.className=kind
   dialog.innerHTML=content
   if(!dialog.open) dialog.showModal()
+  mountSocial()
   dialog.scrollTop=0
 }
 dialog.addEventListener('cancel',ev=>{ev.preventDefault();close()})
@@ -69,6 +71,7 @@ function render() {
   document.body.classList.toggle('playing',!!state?.room.game)
   const views=state?.room.settings?L:V
   app.innerHTML=!state?V.home(!muted,read('localStorage',key)):state.room.game?views.play(state,!muted):views.lobby(state,!muted)
+  mountSocial()
   mountMap(state)
   updateClock()
 }
@@ -77,6 +80,7 @@ function offline(on) {
   stale=on
 }
 function clearState() {
+  resetSocial()
   silence()
   const latest=read('localStorage',key)
   if(latest?.token===credentials?.token)save('localStorage',key,null)
@@ -132,6 +136,7 @@ function updateLife(g,old,mine,op){
 }
 function sync(next,op,landed=false) {
   offline(false)
+  social(next,api)
   const incoming=next.room.game
   if(inFlight){
     if(next.room.rev<inFlight.next.room.rev)return
@@ -238,7 +243,7 @@ async function poll() {
   const token=credentials.token
   polling=true
   try {
-    const next=await api({op:'state',...credentials})
+    const next=await api({op:'state',...credentials,session:voiceSession()})
     if(!busy&&token===credentials?.token)sync(next,'state')
   } catch(err) {if(!busy&&token===credentials?.token)error(err,'state')}
   finally {polling=false}
