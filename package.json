@@ -14,9 +14,11 @@
     "deploy": "npm run assets && wrangler deploy"
   },
   "dependencies": {
+    "@cloudflare/realtimekit": "2.2.0",
     "three": "0.180.0"
   },
   "devDependencies": {
+    "esbuild": "0.28.2",
     "wrangler": "4.174.0"
   }
 }

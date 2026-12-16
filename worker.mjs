@@ -1,3 +1,4 @@
+import {tickets} from './social.mjs'
 import {DurableObject} from 'cloudflare:workers'
 import {randomInt} from 'node:crypto'
 import {roomEngine,need,codeOK,TTL,rateLimiter} from './rooms.mjs'
@@ -11,7 +12,7 @@ export class IslandRoom extends DurableObject {
     const kv=ctx.storage.kv
     const saved=kv.get('table')
     this.rooms=new Map(saved?[[saved.code,saved]]:[])
-    this.store={rooms:this.rooms,save:r=>kv.put('table',r),remove:()=>kv.delete('table')}
+    this.store={slots:()=>Object.fromEntries((kv.get('audio')?.entries||[]).filter(e=>e.owner).map(e=>[e.slot,e.owner])),managed:!!env.RTK,rooms:this.rooms,save:r=>kv.put('table',r),remove:()=>kv.delete('table')}
   }
   async alarm(){
     const room=this.rooms.values().next().value
@@ -28,6 +29,25 @@ export class IslandRoom extends DurableObject {
       }
       // Active clients drive the clock and bots. No background polling on idle rooms.
       this.engine.tick()
+      if(input.op==='ticket'){
+        const {room,me}=this.engine.request({...input,op:'state'})
+        need(this.env.RTK&&!room.solo,'当前未配置托管语音',409)
+        const kv=this.ctx.storage.kv
+        const saved=kv.get('audio')
+        const valid=saved?.end>Date.now()&&saved.roomId===this.rooms.get(input.code).voiceId
+        if(!valid){
+          if(!this.pending)this.pending=tickets(this.env.RTK,Date.now())
+            .then(data=>kv.put('audio',{...data,roomId:this.rooms.get(input.code).voiceId})).finally(()=>{this.pending=null})
+          await this.pending
+        }
+        this.engine.request({...input,op:'state'})
+        const data=kv.get('audio')
+        const entry=data.entries.find(e=>e.owner===me)||data.entries.find(e=>!e.owner)
+        need(entry,'本次通话席位已满',409)
+        entry.owner=me
+        kv.put('audio',data)
+        return json({authToken:entry.token,slot:entry.slot})
+      }
       const result=this.engine.request(input)
       if(input.op==='create')await this.ctx.storage.setAlarm(Date.now()+TTL)
       return json(result)

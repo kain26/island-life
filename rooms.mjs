@@ -1,3 +1,4 @@
+import {channel} from './social.mjs'
 import { createHash, randomBytes, randomInt } from 'node:crypto'
 import { createLife, actLife, lifeBot, lifeView, clockLife, elapsedAt, offerReply } from './life.mjs'
 import { JOBS, DREAMS, ageAt } from './public/life-rules.mjs'
@@ -93,7 +94,13 @@ function playLife(g,action,now){
 export { ApiError, need, rateLimiter, codeOK, TTL }
 export function roomEngine(store,clock,botDelay){
   const rooms = store.rooms
+  const channels=new Map()
+  function social(r,id,input,now){
+    if(!channels.has(r.code))channels.set(r.code,channel())
+    return channels.get(r.code)(r,r.seats.find(s=>s.id===id),input,now)
+  }
   function remove(code){
+    channels.delete(code)
     store.remove(code)
     rooms.delete(code)
   }
@@ -137,6 +144,7 @@ export function roomEngine(store,clock,botDelay){
     const me = addSeat(r, input, token, now)
     if (fresh) {
       r.host = me.id
+      r.voiceId=me.id
       if (r.solo) {
         addSeat(r, null, null, now)
         addSeat(r, null, null, now)
@@ -149,7 +157,7 @@ export function roomEngine(store,clock,botDelay){
   }
 
   // Each request applies in a single synchronous transaction on a private copy.
-  function request(input) {
+  function apply(input) {
     const { op, code, token } = input
     const now = clock()
     if (op === 'create' || op === 'join') return enter(input, now)
@@ -158,11 +166,18 @@ export function roomEngine(store,clock,botDelay){
     const hash = digest(token)
     const who = room.seats.findIndex(s => !s.bot && s.hash === hash)
     need(who >= 0, '你已离开房间，请重新加入', 401)
+    if(['chat','voice','signal'].includes(op)){
+      const id=room.seats[who].id
+      const data=social(room,id,input,now)
+      if(store.managed)data.slots=store.slots()
+      if(op==='chat')save(room)
+      return data
+    }
     if(room.game?.version===2&&playing(room)&&ageAt(elapsedAt(room.game,now),room.game.duration)!==room.game.age){
       const updated=structuredClone(room)
       clockLife(updated.game,now)
       commit(updated)
-      return request(input)
+      return apply(input)
     }
     if (op === 'state' && room.seats[who].online && now - room.saved < 300_000) {
       room.touched = room.seats[who].lastSeen = now
@@ -281,6 +296,14 @@ export function roomEngine(store,clock,botDelay){
         console.error('房间更新失败', room.code, err.message)
       }
     }
+  }
+  function request(input){
+    const result=apply(input)
+    if(result.room&&!result.room.solo){
+      result.social=social(rooms.get(result.room.code),result.me,input,clock())
+      result.social.managed=!!store.managed
+    }
+    return result
   }
   return { request, tick }
 }

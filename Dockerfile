@@ -4,7 +4,7 @@ ENV PORT=4173 HOST=0.0.0.0 DATA_DIR=/data
 RUN mkdir /data && chown node:node /data
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts
-COPY server.mjs rooms.mjs game.mjs life.mjs cards.mjs decks.mjs exchange.mjs ./
+COPY server.mjs social.mjs rooms.mjs game.mjs life.mjs cards.mjs decks.mjs exchange.mjs ./
 COPY public/ ./public/
 USER node
 EXPOSE 4173

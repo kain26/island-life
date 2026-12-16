@@ -10,3 +10,6 @@ for(const key of Object.keys(lines)){
   const base=out+'/voice/'+key
   cpSync(base+(existsSync(base+'.mp3')?'.mp3':'.wav'),base)
 }
+// Bundle locally so connecting to a room does not load third-party scripts.
+const {build}=await import('esbuild')
+await build({entryPoints:['@cloudflare/realtimekit'],bundle:true,minify:true,format:'esm',outfile:out+'/rtk.mjs'})
