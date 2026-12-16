@@ -1,0 +1,6 @@
+{
+  "name": "play-island-life",
+  "compatibility_date": "2026-06-01",
+  "pages_build_output_dir": "./site",
+  "services": [{"binding":"GAME","service":"island-life"}]
+}

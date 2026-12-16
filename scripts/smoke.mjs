@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-const base=process.argv[2]||'https://island-life.xpengkang.workers.dev'
+const base=process.argv[2]||'https://play-island-life.pages.dev'
 async function api(body){
   const res=await fetch(base+'/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
   if(!res.ok)throw Error(body.op+' '+res.status+' '+(await res.text()).slice(0,150))
