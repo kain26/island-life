@@ -9,9 +9,14 @@
   },
   "scripts": {
     "start": "node server.mjs",
-    "test": "node --test"
+    "test": "node --test",
+    "assets": "node scripts/assets.mjs",
+    "deploy": "npm run assets && wrangler deploy"
   },
   "dependencies": {
     "three": "0.180.0"
+  },
+  "devDependencies": {
+    "wrangler": "4.174.0"
   }
 }

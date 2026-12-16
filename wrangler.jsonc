@@ -1,0 +1,10 @@
+{
+  "name":"island-life",
+  "main":"worker.mjs",
+  "compatibility_date":"2026-06-01",
+  "compatibility_flags":["nodejs_compat"],
+  "workers_dev":true,
+  "assets":{"directory":".cf-assets","html_handling":"auto-trailing-slash"},
+  "durable_objects":{"bindings":[{"name":"ROOMS","class_name":"IslandRoom"}]},
+  "migrations":[{"tag":"v1","new_sqlite_classes":["IslandRoom"]}]
+}

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>Label</key><string>com.kain26.island-life</string>
+<key>WorkingDirectory</key><string>/Users/kain/Documents/Codex/island-life</string>
+<key>ProgramArguments</key><array><string>/bin/bash</string><string>scripts/release.sh</string></array>
+<key>RunAtLoad</key><true/>
+<key>StartInterval</key><integer>90</integer>
+<key>StandardOutPath</key><string>/Users/kain/Documents/Codex/island-life/release.log</string>
+<key>StandardErrorPath</key><string>/Users/kain/Documents/Codex/island-life/release.log</string>
+</dict></plist>

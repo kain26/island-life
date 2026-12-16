@@ -247,7 +247,7 @@ async function poll() {
 // revisions cause a redraw, so edits, dialogs and keyboard focus survive.
 async function watch(){
   await poll()
-  setTimeout(watch,stale?1800:document.hidden?2800:state?.room.game?650:1050)
+  setTimeout(watch,stale?1800:document.hidden?2800:state?.room.game?1500:2000)
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()})
 window.addEventListener('online',poll)
