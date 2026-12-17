@@ -1,3 +1,4 @@
+import {gait,joints} from './gaits.mjs'
 import * as T from './engine/three.module.min.js'
 
 // Bake rigid parts into one vertex-coloured mesh per joint. All scales are
@@ -43,8 +44,25 @@ export function figurine(parent,id,seat,material){
   const citrus=lulu||mei
   const coat=fur[id],silk=silks[seat]
   const b=new Sculpt(),f=new Sculpt()
-  const feet=[]
-  b.ball(coat,0,1.83,0,1.38,1.52,1.17)
+  const feet=[],arms=[],ears=[]
+  const style=gait(id),quad=style.quad
+  let tail
+  if(quad){
+    b.ball(coat,0,1.98,-.36,1.25,1.17,2.02)
+    b.ball(white,0,1.64,.39,1.08,.88,1.33)
+    b.ball(silk,0,2.48,.81,1.34,.52,1.09)
+    b.ball(0xffd632,0,2.06,1.82,.3,.32,.2)
+    if(cat)for(const z of [-1.42,-.77,-.12])b.ball(0xc45821,0,2.92,z,.8,.17,.16)
+    const plume=new Sculpt()
+    for(let i=0;i<7;i++){
+      const u=i/6
+      plume.ball(pony?brown:i===6?white:i%3===1?0xc45821:coat,
+        .36*Math.sin(u*3),pony?.18-u*u*1.16:u*1.95,-u*(pony?1.33:1.14),
+        pony?.5:.32,.45,pony?.57:.37)
+    }
+    tail=plume.build(torso,material)
+    tail.position.set(0,2.27,-2)
+  }else b.ball(coat,0,1.83,0,1.38,1.52,1.17)
   if(citrus){
     if(mei){
       b.drum(white,0,1.06,0,1.58,1.82,.32,24)
@@ -59,22 +77,29 @@ export function figurine(parent,id,seat,material){
       for(const x of [-1,1])b.ball(black,-.85+x*.24,1.68,1.52,.085,.1,.06)
       b.ball(pink,-.85,1.5,1.57,.14,.08,.07)
     }
-  }else{
+  }else if(!quad){
     b.ball(white,0,1.72,.65,1,1.14,.67)
     b.ball(silk,0,2.55,0,1.64,.5,1.42)
     b.ball(0xffd632,0,2.34,1.33,.33,.33,.21)
     b.ball(silk,-1.14,2.28,-1,.53,.37,1.44,-.3,.65)
   }
-  if(cat||pony||rabbit)b.ball(pony?brown:coat,1.16,1.7,-1.07,.49,.5,pony?1.83:1.3,.38,-.65)
-  for(const sign of [-1,1]){
-    const x=sign
-    const leg=new Sculpt()
-    leg.ball(citrus?coat:pony?brown:white,0,-.68,.19,.63,.54,.86)
-    leg.ball(coat,0,-.31,0,.52,.65,.51)
-    const joint=leg.build(root,material)
-    joint.position.set(x*.71,1.19,0)
-    feet.push(joint)
-    b.ball(coat,x*1.38,1.98,.18,.51,.91,.62,-.22,0,x*.36)
+  if(rabbit)b.ball(white,0,1.61,-1.15,.69,.69,.69)
+  for(const z of quad?[-1.45,.91]:[0]){
+    for(const sign of [-1,1]){
+      const leg=new Sculpt(),paw=new Sculpt()
+      const x=sign*(quad?.76:.71)
+      leg.ball(coat,0,-.5,0,quad?.4:.51,.72,.46)
+      paw.ball(citrus?coat:pony?brown:frog?0x9ae356:white,0,0,.12,quad?.48:.63,.42,quad?.63:.83)
+      const shin=leg.build(root,material),foot=paw.build(root,material)
+      feet.push({shin,foot,x,z})
+      if(!quad){
+        const arm=new Sculpt()
+        arm.ball(coat,0,-.54,0,.51,.91,.62,0,0,sign*.28)
+        const joint=arm.build(torso,material)
+        joint.position.set(sign*1.31,2.52,.18)
+        arms.push(joint)
+      }
+    }
   }
   b.build(torso,material)
   f.ball(coat,0,0,0,2.18,1.92,1.8)
@@ -95,8 +120,10 @@ export function figurine(parent,id,seat,material){
     }
     if(rabbit||bear){
       const y=rabbit?2.22:1.45,h=rabbit?1.83:.82,x=(rabbit?1:1.55)*sign
-      f.ball(coat,x,y,-.26,.8,h,.6,0,0,-sign*.23)
-      f.ball(rabbit?pink:brown,x,y,.09,.48,h*.78,.41,0,0,-sign*.23)
+      const ear=new Sculpt()
+      ear.ball(coat,0,h*.5,-.26,.8,h,.6)
+      ear.ball(rabbit?pink:brown,0,h*.5,.09,.48,h*.78,.41)
+      ears.push({ear,x,y:y-h*.5,sign})
     }
     if(frog){
       f.ball(coat,sign*1.15,1.18,.31,.97,1,.98)
@@ -128,14 +155,41 @@ export function figurine(parent,id,seat,material){
   }
   else if(!pony)f.ball(black,0,-.21,frog?1.79:2.04,frog?.46:.27,frog?.085:.19,.12)
   const head=f.build(torso,material)
-  head.position.set(0,4.06,0)
-  return {root,pose(t,lift,squat,yaw,phase){
-    const breath=.03*Math.sin(t*.0034+seat)
+  for(const e of ears){
+    e.mesh=e.ear.build(head,material)
+    e.mesh.position.set(e.x,e.y,0)
+  }
+  return {root,pose(t,{lift,squat,yaw,cycle=0,weight=0}){
+    const breath=.025*Math.sin(t*.0034+seat)
+    const {legs,wave,roll,bob,arm}=joints(id,cycle,weight,lift)
     root.rotation.y=yaw
     torso.scale.set(1+.11*squat,1+breath+.08*lift-.19*squat,1+.13*squat)
-    head.rotation.x=-.69+.14*lift+.09*squat
-    head.rotation.z=.055*Math.sin(t*.002+seat)+.11*lift
-    head.position.y=4.06+.12*lift
-    feet.forEach((foot,i)=>foot.rotation.x=lift*(i?1:-1)*(phase%2?1:-1))
+    torso.position.set(roll,bob,0)
+    torso.rotation.z=-roll*.23
+    const height=quad?(cat?3.13:3.67):4.06
+    head.position.set(0,height+.12*lift-(cat?.44*weight:0),quad?1.48:0)
+    head.rotation.x=-.69+.14*lift+.09*squat+(quad?.45:.28)*weight+bob*.38
+    head.rotation.z=.055*Math.sin(t*.002+seat)+.11*lift+roll*.23
+    head.rotation.y=wave*.09
+    if(tail){
+      tail.rotation.y=style.tail*(.46*Math.sin(t*.004+seat)+wave*.42)
+      tail.rotation.z=style.tail*(.35*Math.cos(t*.003+seat)+wave*.28)
+      tail.rotation.x=pony?-.28*weight:.26*wave
+    }
+    ears.forEach(({mesh,sign})=>{
+      mesh.rotation.z=-sign*(.23+lift*.25+.045*Math.sin(t*.003+sign))
+      mesh.rotation.x=rabbit?-.85*lift+.38*squat:wave*.1
+    })
+    arms.forEach((joint,i)=>joint.rotation.x=-.22+(i?arm:-arm)-lift*.7)
+    feet.forEach(({foot,shin,x,z},i)=>{
+      const stride=legs[i],hip=(quad?1.91:1.53)+bob-.28*squat
+      const reach=stride.z-lift*(frog?1.1:.55)
+      const y=.42+stride.up+lift*.45
+      foot.position.set(x,y,z+reach)
+      foot.rotation.x=-stride.up*.58+lift*.6
+      shin.position.set(x,hip,z)
+      shin.rotation.x=-Math.atan2(reach,hip-y)
+      shin.scale.y=Math.hypot(reach,hip-y)
+    })
   }}
 }

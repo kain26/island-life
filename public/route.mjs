@@ -1,3 +1,4 @@
+import {gait} from './gaits.mjs'
 import {SPACES} from './life-rules.mjs'
 import {square,TOSS,HOP,LAND} from './journey.mjs'
 
@@ -41,22 +42,49 @@ export function journey(g){
   const last=stops.at(-1)
   const final=lineup(g.players.map((p,i)=>i===who?{...p,layer:last.layer,pos:last.i,out:false}:p))[who]
   stops[stops.length-1]=final
-  return {who,party,stops}
+  let distance=0
+  const lengths=stops.map((p,i)=>{
+    if(i)distance+=Math.hypot(p.x-stops[i-1].x,p.z-stops[i-1].z)
+    return distance
+  })
+  return {who,party,stops,lengths,avatar:g.players[who].avatar}
 }
 
-// A hop has anticipation, a ballistic flight, a compressed contact and recovery.
-export function atTime(stops,ms){
+// Interpolate through every tile center with a shared tangent at each join.
+// Ease only the departure and destination so walkers don't stop at each tile.
+function curve(a,b,c,d,u){
+  if(u===0)return b
+  if(u===1)return c
+  const m=(c-a)/2,n=(d-b)/2
+  return b+u*(m+u*(3*(c-b)-2*m-n+u*(2*(b-c)+m+n)))
+}
+export function atTime(stops,ms,avatar=0,lengths){
   const n=stops.length-1,t=ms-TOSS
   const index=Math.max(0,Math.min(n-1,Math.floor(t/HOP)))
   const phase=clamp(t/HOP-index)
   const from=stops[index],to=stops[index+1]
-  const flight=clamp((phase-.11)/.74), u=ease(flight)
-  const lift=4*flight*(1-flight)
-  const squat=(phase<.12?phase/.12:phase<.24?(1-phase/.24)*2:phase>.8?Math.sin((phase-.8)*Math.PI*5):0)
-  const x=mix(from.x,to.x,u),z=mix(from.z,to.z,u),y=mix(from.y,to.y,u)
-  const landed=index+Number(flight>=1)
-  const since=t-(landed-.15)*HOP
-  const focus=ease((ms-TOSS+170)/480)*(1-ease((t-n*HOP-210)/(LAND-210)))
-  return {x,y,z,lift,squat,landed,since,focus,index,phase,from,to,
-    size:mix(from.size||1,to.size||1,u),yaw:Math.atan2(to.x-from.x,to.z-from.z)}
+  const before=stops[index-1]||from,after=stops[index+2]||to
+  const style=gait(avatar),end=n*HOP
+  const flight=clamp((phase-.11)/.74)
+  const lift=style.jump?4*flight*(1-flight)*style.jump/4.65:0
+  const squat=style.jump&&t>=0&&t<end?
+    (phase<.12?phase/.12:phase<.24?(1-phase/.24)*2:phase>.8?Math.sin((phase-.8)*Math.PI*5):0):0
+  let u=phase
+  if(style.jump)u=ease(flight)
+  else if(n===1)u=ease(phase)
+  else if(index===0)u=phase*phase*(2-phase)
+  else if(index===n-1)u=phase*(1+phase*(1-phase))
+  const sample=(key,v)=>curve(before[key],from[key],to[key],after[key],v)
+  const x=sample('x',u),z=sample('z',u),y=mix(from.y,to.y,u)
+  const dx=sample('x',u+.001)-sample('x',u-.001)
+  const dz=sample('z',u+.001)-sample('z',u-.001)
+  const turn=ease((t+175)/215)*(1-ease((t-end)/310))
+  const yaw=Math.atan2(dx,dz)*turn
+  const weight=style.jump?0:ease(t/100)*ease((end-t)/110)
+  const distance=lengths?mix(lengths[index],lengths[index+1],u):(index+u)*7.5
+  const landed=index+Number(style.jump?flight>=1:phase>=1)
+  const since=t-(landed-(style.jump?.15:0))*HOP
+  const focus=ease((ms-TOSS+170)/480)*(1-ease((t-end-210)/(LAND-210)))
+  return {x,y,z,lift,squat,landed,since,focus,index,phase,from,to,weight,
+    cycle:style.stride?distance/style.stride:0,size:mix(from.size||1,to.size||1,u),yaw}
 }

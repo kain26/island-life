@@ -1,3 +1,4 @@
+import {roomTile} from './life-rules.mjs'
 import {avatar} from './sprites.mjs'
 import {die} from './art.mjs'
 import {sfx} from './sound.mjs'
@@ -83,7 +84,7 @@ function island(root,id,initial){
     const route=journey(g)
     const total=journeyMs(g.path.length)
     const remaining=Math.max(1,Math.min(g.motionMs,total))
-    // A late observer can still see every hop. Reconnects near the end
+    // A late observer can still see every step. Reconnects near the end
     // resume in place instead of replaying several seconds of history.
     const skip=total-remaining>1100?total-remaining:0
     motion={...route,dice:g.dice,complete,remaining,skip,started:performance.now(),total,count:-1}
@@ -110,7 +111,7 @@ function island(root,id,initial){
       turn=m.who
       if(!still&&ms<TOSS)toss={dice:m.dice,ms,time:diceProgress(ms)}
       cloud.style.opacity=toss?clamp((1-toss.time)/.18):0
-      const f=atTime(m.stops,ms)
+      const f=atTime(m.stops,ms,m.avatar,m.lengths)
       const final=f.landed===m.stops.length-1
       const a=still?{...m.stops[f.landed],size:m.stops[f.landed].size||1}:f
       positions=[...m.party]
@@ -121,8 +122,7 @@ function island(root,id,initial){
           const {x,y,lift,rz}=diePose(ms,0,1)
           cloud.style.transform=`translate(${x*6}%,${-(y+lift)*6}%) rotate(${rz*90}deg)`
         }
-        follow={x:mix(f.from.x,f.to.x,ease(f.phase)),z:mix(f.from.z,f.to.z,ease(f.phase))}
-        a.yaw=Math.sin(f.yaw)*1.19*f.lift
+        follow={x:f.x,z:f.z}
         next=f.landed===f.index?f.to.key:''
         const age=f.since/(final?670:300)
         if(f.landed&&age>=0&&age<1)impact={point:m.stops[f.landed],age,final}
@@ -135,7 +135,7 @@ function island(root,id,initial){
         }
       }else if(m.count!==f.landed){
         const stop=grid[m.stops[f.landed].key]
-        const label=f.landed?stop.name:stop.key==='plain0'?'起点':stop.name
+        const label=f.landed?roomTile(game,stop).name:stop.key==='plain0'?'起点':stop.name
         status.textContent=game.players[turn].name+'　'+f.landed+' / '+(m.stops.length-1)+' 步 · '+label
         status.dataset.step=f.landed
         if(f.landed)sfx(final?'coin':'step')
@@ -201,7 +201,11 @@ function island(root,id,initial){
     else fallback.forEach((el,i)=>{
       const a=pieces[i]
       el.hidden=!a
-      if(a)project(el,{...a,y:a.y+1.6+4.65*a.lift},a.size)
+      if(a){
+        project(el,{...a,y:a.y+1.6+4.65*a.lift},a.size)
+        const sway=(a.weight||0)*Math.sin((a.cycle||0)*Math.PI*2)
+        el.firstElementChild.style.rotate=(sway*9)+'deg'
+      }
     })
   }
   function loop(t){

@@ -58,7 +58,7 @@ export function scene(canvas,players){
       if(!a)return
       root.scale.setScalar(a.size)
       root.position.set(a.x,a.y+a.lift*4.65,a.z)
-      pose(t,a.lift,a.squat,a.yaw,a.index)
+      pose(t,a)
       shadow.position.set(a.x+.15,a.y+.13,a.z+.12)
       shadow.scale.setScalar(a.size*(1-.33*a.lift))
       shadow.material.opacity=.32-.19*a.lift
