@@ -35,7 +35,7 @@ export function home(sound,recent,selected) {
         ${recent?btn('resume',icon('retry',18)+' 继续上局 · '+esc(recent.code),'resume'):''}
        </div>
     </div>
-    <div class="home-info">${icon('users',19)} 2–6 人联机 <i></i> 从 20 岁玩到 60 岁</div>
+    <div class="home-info">${icon('users',19)} 2–6 人联机</div>
     <div class="water" aria-hidden="true">${[28,64,37,59,72,38,63,52,32].map((x,i)=>`<i class="flash" style="left:${x}%;top:${i*4+56}%;animation-delay:-${i*.7}s"></i>`).join('')}</div>
   </div>`
 }
